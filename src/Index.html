@@ -294,7 +294,6 @@ body.sk-split.sk-has .wrap,body.sk-split.sk-has .tabs{max-width:1440px!important
 #sk-side .vbar select{width:100%}
 #sk-side .vbar .venuenote{font-size:11px}
 body.sk-split .pane.active .cat:not(.sk-cur){display:none!important}
-body.sk-split .pane.active .cat.sk-cur{animation:skIn .22s ease-out}
 @keyframes skIn{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
 .sk-step{display:none}
 body.sk-split .cat.sk-cur .sk-step{display:flex;justify-content:space-between;gap:8px;padding:12px 18px 16px;border-top:1px solid var(--ap-hair)}
@@ -433,6 +432,7 @@ body.sk-sub .sk-subl{display:block}
   function vPath(el, pane){ var parts = []; for (var e = el; e && e !== pane; e = e.parentElement) { var k = 1; for (var s = e.previousElementSibling; s; s = s.previousElementSibling) k++; parts.unshift(':nth-child(' + k + ')'); } return '#' + pane.id + ' > ' + parts.join(' > '); }
   function vSecs(){
     var p = document.querySelector('.pane.active'); if (!p || !p.id || p.querySelector('.cat')) return [];
+    var sy0 = window.pageYOffset;
     if (vStyle) vStyle.disabled = true;
     var out = [], cur = null;
     try {
@@ -447,7 +447,7 @@ body.sk-sub .sk-subl{display:block}
         if (cur) { cur.els.push(c); return; }   // 見出しの無い枠（署名欄など）は直前のセクションに含める
         if (c.getBoundingClientRect().height > 150) { cur = { els: [c], name: VFALL[p.id] || 'セクション' }; out.push(cur); }
       });
-    } finally { if (vStyle) vStyle.disabled = false; }
+    } finally { if (vStyle) vStyle.disabled = false; if (window.pageYOffset !== sy0) window.scrollTo(0, sy0); }
     var ord = VORDER[p.id];
     if (ord) out.sort(function(a, b){ var x = ord.indexOf(a.name), y = ord.indexOf(b.name); return (x < 0 ? 99 : x) - (y < 0 ? 99 : y); });
     out.forEach(function(s, i){ s.sel = s.els.map(function(e){ return vPath(e, p); }); s.color = VPAL[i % VPAL.length]; });
@@ -466,9 +466,9 @@ body.sk-sub .sk-subl{display:block}
       var hide = [], show = [];
       ss.forEach(function(s, i){ (i === cur ? show : hide).push.apply(i === cur ? show : hide, s.sel); });
       css = '@media (min-width:1001px){' + (hide.length ? hide.map(function(x){ return 'body.sk-split ' + x; }).join(',') + '{display:none!important}' : '') +
-        'body.sk-split ' + ss[cur].sel[0] + '{border-left:4px solid ' + ss[cur].color + '!important;border-top-left-radius:14px;border-bottom-left-radius:14px;animation:skIn .22s ease-out}' +
+        'body.sk-split ' + ss[cur].sel[0] + '{border-left:4px solid ' + ss[cur].color + '!important;border-top-left-radius:14px;border-bottom-left-radius:14px}' +
         'body.sk-split .pane.active .two2{grid-template-columns:minmax(0,1fr)!important}' +
-        'body.sk-split #sk-vstep{display:flex}}@media (prefers-reduced-motion:reduce){body.sk-split ' + ss[cur].sel[0] + '{animation:none}}';
+        'body.sk-split #sk-vstep{display:flex}}';
     }
     if (vStyle.textContent !== css) vStyle.textContent = css;
     var p = document.querySelector('.pane.active'), st = document.getElementById('sk-vstep');
@@ -480,11 +480,13 @@ body.sk-sub .sk-subl{display:block}
   }
   var vIdx = 0;
   function topH(){ if (window.innerWidth <= 760) return 52; var t = document.querySelector('.top'); return t ? Math.round(t.getBoundingClientRect().height) : 0; }
+  // #209 セクションを選んだときだけ、そのセクションを横から出す（入力で中身が描き直されるたびには動かさない）
+  function skAnim(el){ try { if (!el || !el.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return; el.animate([{ opacity: 0, transform: 'translateX(12px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' }); } catch (e) {} }
   function go(i){
     var cs = secs(); if (!cs[i]) return; curName = cs[i].name;
     if (cs[i].real && cs[i].el.classList.contains('collapsed')) cs[i].el.classList.remove('collapsed');
     closeDrawer();
-    if (document.body.classList.contains('sk-split') && window.innerWidth > 1000) { nav(true); window.scrollTo(0, 0); }
+    if (document.body.classList.contains('sk-split') && window.innerWidth > 1000) { nav(true); window.scrollTo(0, 0); skAnim(cs[i].real ? cs[i].el : document.querySelector(cs[i].sel[0])); }
     else { nav(true); var el = cs[i].real ? cs[i].el : document.querySelector(cs[i].sel[0]); if (el) { var y = el.getBoundingClientRect().top + window.pageYOffset - topH() - 12; window.scrollTo({ top: y, behavior: 'smooth' }); } }
   }
   function listHtml(cs, cur){
@@ -602,15 +604,26 @@ body.sk-sub .sk-subl{display:block}
     [].forEach.call(document.querySelectorAll('#sk-drawer .sk-slist, #sk-side .sk-seclist'), function(l){ if (force || l.getAttribute('data-k') !== key) { l.innerHTML = listHtml(all, cur); l.setAttribute('data-k', key); } });
     document.documentElement.style.setProperty('--sk-top', (topH() + 16) + 'px');
   }
-  var busy = false, t = null;
-  function run(){ if (busy) return; busy = true; try { brand(); catColors(); heads(); paint(document.body); strip(document.body); nav(false); } catch (e) {} busy = false; try { placeVbar(); } catch (e2) {} }
+  var busy = false, t = null, rW = 0, rN = 0;
+  // #209 入力で画面（render…）が描き直される間に、ページが一瞬短くなってスクロール位置が押し戻される。描き直しの前の位置を覚え、組み直してから戻す
+  var rDepth = 0, rY = 0;
+  function wrapRenders(){
+    Object.keys(window).forEach(function(k){
+      if (!/^render[A-Z]/.test(k)) return; var f; try { f = window[k]; } catch (e) { return; } if (typeof f !== 'function' || f.__sk) return;
+      var w = function(){ var outer = rDepth === 0; if (outer) rY = window.pageYOffset; rDepth++;
+        try { return f.apply(this, arguments); }
+        finally { rDepth--; if (outer) { try { run(); } catch (e) {} if (Math.abs(window.pageYOffset - rY) > 1) window.scrollTo(0, rY); } } };
+      w.__sk = 1; try { window[k] = w; } catch (e) {}
+    });
+  }
+  function run(){ if (busy) return; busy = true; var sy = window.pageYOffset; try { wrapRenders(); } catch (e0) {} try { brand(); catColors(); heads(); paint(document.body); strip(document.body); nav(false); } catch (e) {} try { placeVbar(); } catch (e2) {} if (Math.abs(window.pageYOffset - sy) > 1) window.scrollTo(0, sy); busy = false; }
   function start(){
     document.body.classList.toggle('sk-split', mode() === 'split');
     run();
     window.addEventListener('resize', function(){ document.documentElement.style.setProperty('--sk-top', (topH() + 16) + 'px'); placeVbar(); });
     // 自分（スキン）の部品の中だけの変化では動き直さない。動き直すと左の列・セクションの組み直しが繰り返される
     function own(n){ for (var e = n && n.nodeType === 1 ? n : n && n.parentNode; e; e = e.parentNode) { if (e.classList && e.classList.contains('sk-vslot')) return false; if (e.id === 'vbar') return false; if (e.id === 'sk-mbar' || e.id === 'sk-drawer' || e.id === 'sk-side' || e.id === 'sk-modebar' || e.id === 'sk-vstep' || e.id === 'sk-vcss') return true; } return false; }
-    if (window.MutationObserver) new MutationObserver(function(ms){ if (busy) return; var real = false; for (var i = 0; i < ms.length && !real; i++) if (!own(ms[i].target)) real = true; if (!real) return; clearTimeout(t); t = setTimeout(run, 200); }).observe(document.body, { childList: true, subtree: true });
+    if (window.MutationObserver) new MutationObserver(function(ms){ if (busy) return; var real = false; for (var i = 0; i < ms.length && !real; i++) if (!own(ms[i].target)) real = true; if (!real) return; clearTimeout(t); var now = Date.now(); if (now - rW > 1000) { rW = now; rN = 0; } if (++rN <= 6) run(); else t = setTimeout(run, 200); }).observe(document.body, { childList: true, subtree: true });
     document.addEventListener('click', function(e){ if (e.target && e.target.closest && e.target.closest('.tabs button')) setTimeout(run, 50); }, true);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
