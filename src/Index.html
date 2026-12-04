@@ -222,8 +222,9 @@ body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue"
 .vbar select{min-height:36px}
 .vbar .reg133{background:#fff!important;border:1px solid var(--ap-line)!important;border-radius:980px!important;color:var(--ap-ink)!important;font-weight:400!important;padding:6px 14px!important}
 .vbar .reg133:has(input:checked){background:var(--ap-blue-tint)!important;border-color:var(--ap-blue)!important;color:var(--ap-blue)!important}
-.tabs{gap:0!important;border-bottom:1px solid var(--ap-hair);margin-top:12px!important}
-.tabs button{color:var(--ap-mute)!important;font-weight:500!important;font-size:14px!important;padding:10px 16px!important;border-bottom:2px solid transparent!important;background:none!important;transition:color .15s,border-color .2s}
+.tabs{gap:0!important;border-bottom:1px solid var(--ap-hair);margin-top:12px!important;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{white-space:nowrap!important;flex-shrink:0!important;color:var(--ap-mute)!important;font-weight:500!important;font-size:14px!important;padding:10px 12px!important;border-bottom:2px solid transparent!important;background:none!important;transition:color .15s,border-color .2s}
 .tabs button:hover{color:var(--ap-ink)!important}
 .tabs button.active{color:var(--ap-ink)!important;border-bottom-color:var(--ap-blue)!important;background:none!important;font-weight:600!important}
 .wrap{max-width:1180px!important;padding:24px 24px 80px!important}
@@ -305,6 +306,10 @@ body.sk-split .cat.sk-cur .sk-step{display:flex;justify-content:space-between;ga
 @media (max-width:1000px){#sk-modebar .sk-seg,#sk-modebar .sk-hint{display:none}body.sk-split.sk-has #sk-side{display:none}body.sk-split.sk-has .wrap,body.sk-split.sk-has .tabs{padding-left:12px!important}body.sk-split .pane.active .cat:not(.sk-cur){display:block!important}body.sk-split .cat.sk-cur .sk-step{display:none}}
 @media (max-width:760px){.pane.active div[style*="display:flex"],.pane.active div[style*="display: flex"],.pane.active div[style*="inline-flex"]{flex-wrap:wrap!important}.pane.active select,.pane.active input:not([type=checkbox]):not([type=radio]),.pane.active textarea{max-width:100%!important;min-width:0!important;box-sizing:border-box}.pane.active label{max-width:100%;white-space:normal!important}.pane.active div[style*="display:flex"]>*,.pane.active div[style*="display: flex"]>*{min-width:0;max-width:100%}.pane.active label>select,.pane.active label>input:not([type=checkbox]):not([type=radio]){margin-left:0!important;margin-top:4px;display:block;width:100%!important}}
 #sk-mbar{display:none}
+.sk-subh,.sk-subl{display:none}
+body.sk-sub .sk-subh{display:block}
+body.sk-sub .sk-subl{display:block}
+@media (min-width:1001px){body.sk-split.sk-has.sk-sub .pane.active .stabs{display:none!important}}
 #sk-drawer .sk-tabs{display:none}
 #sk-drawer .sk-sh2{font-size:11px;font-weight:600;color:var(--ap-mute);letter-spacing:.04em;padding:10px 12px 4px}
 .sk-logo-btn{display:inline-flex;align-items:center;gap:4px;border:none;background:none;padding:0;margin:0;cursor:pointer;color:inherit;border-radius:8px}
@@ -462,7 +467,7 @@ body.sk-split .cat.sk-cur .sk-step{display:flex;justify-content:space-between;ga
       ss.forEach(function(s, i){ (i === cur ? show : hide).push.apply(i === cur ? show : hide, s.sel); });
       css = '@media (min-width:1001px){' + (hide.length ? hide.map(function(x){ return 'body.sk-split ' + x; }).join(',') + '{display:none!important}' : '') +
         'body.sk-split ' + ss[cur].sel[0] + '{border-left:4px solid ' + ss[cur].color + '!important;border-top-left-radius:14px;border-bottom-left-radius:14px;animation:skIn .22s ease-out}' +
-        (ss[cur].wide ? 'body.sk-split .pane.active .two2{grid-template-columns:minmax(0,1fr)!important}' : '') +
+        'body.sk-split .pane.active .two2{grid-template-columns:minmax(0,1fr)!important}' +
         'body.sk-split #sk-vstep{display:flex}}@media (prefers-reduced-motion:reduce){body.sk-split ' + ss[cur].sel[0] + '{animation:none}}';
     }
     if (vStyle.textContent !== css) vStyle.textContent = css;
@@ -509,6 +514,23 @@ body.sk-split .cat.sk-cur .sk-step{display:flex;justify-content:space-between;ga
     closeDrawer(); b.click();
     setTimeout(function(){ curName = ''; run(); var p = document.querySelector('.pane.active'); if (p) window.scrollTo({ top: Math.max(0, p.getBoundingClientRect().top + window.pageYOffset - 64), behavior: 'auto' }); }, 80);
   }
+  // #208 ②本予約フォームの小タブ（条件・料金設定／フォーム編集／プレビュー／確定／履歴）も一覧から選ぶ。元の小タブのボタンを押すので動きは同じ
+  function subBtns(){ return [].slice.call(document.querySelectorAll('.pane.active .stabs button[data-q8t]')); }
+  function subList(){
+    var bs = subBtns(), key = bs.map(function(b){ return b.getAttribute('data-q8t') + (b.classList.contains('on') ? '*' : '') + b.textContent; }).join('|');
+    document.body.classList.toggle('sk-sub', bs.length > 0);
+    [].forEach.call(document.querySelectorAll('#sk-side .sk-subl, #sk-drawer .sk-subl'), function(l){
+      if (l.getAttribute('data-k') === key) return;
+      l.innerHTML = bs.map(function(b){ var on = b.classList.contains('on'); return '<a href="#" data-s="' + esc(b.getAttribute('data-q8t')) + '" class="' + (on ? 'on' : '') + '"' + (on ? ' aria-current="page"' : '') + '><span class="sk-dot" style="--sk-c:#0066cc"></span><span>' + esc(b.textContent.replace(/\s+/g, ' ').trim()) + '</span></a>'; }).join('');
+      l.setAttribute('data-k', key);
+    });
+  }
+  function goSub(k){
+    var b = subBtns().filter(function(x){ return x.getAttribute('data-q8t') === k; })[0]; if (!b) return;
+    closeDrawer(); b.click();
+    setTimeout(function(){ curName = ''; run(); window.scrollTo(0, 0); }, 80);
+    setTimeout(function(){ try { placeVbar(); } catch (e) {} }, 500);
+  }
   // 下へ進んだら細い帯（ロゴ・今のタブ名・保存）を出す
   function mbar(){
     if (document.getElementById('sk-mbar')) return;
@@ -524,14 +546,15 @@ body.sk-split .cat.sk-cur .sk-step{display:flex;justify-content:space-between;ga
   function shell(){
     if (document.getElementById('sk-drawer')) return;
     var d = document.createElement('nav'); d.id = 'sk-drawer'; d.setAttribute('aria-label', 'セクションの目次');
-    d.innerHTML = '<div class="sk-dh"><span>目次</span><button type="button" data-sk="1">閉じる</button></div><div class="sk-tabs"><div class="sk-sh2">タブ</div><div class="sk-list sk-tlist"></div><div class="sk-sh2">このタブのセクション</div></div><div class="sk-list sk-slist"></div>';
+    d.innerHTML = '<div class="sk-dh"><span>目次</span><button type="button" data-sk="1">閉じる</button></div><div class="sk-tabs"><div class="sk-sh2">タブ</div><div class="sk-list sk-tlist"></div><div class="sk-sh2 sk-subh">画面</div><div class="sk-list sk-subl"></div><div class="sk-sh2">このタブのセクション</div></div><div class="sk-list sk-slist"></div>';
     var s = document.createElement('div'); s.id = 'sk-shade';
-    var side = document.createElement('nav'); side.id = 'sk-side'; side.setAttribute('aria-label', 'セクション'); side.innerHTML = '<div class="sk-sh">会場・日程</div><div class="sk-vslot"></div><div class="sk-sh">セクション</div><div class="sk-list"></div>';
+    var side = document.createElement('nav'); side.id = 'sk-side'; side.setAttribute('aria-label', 'セクション'); side.innerHTML = '<div class="sk-sh">会場・日程</div><div class="sk-vslot"></div><div class="sk-sh sk-subh">画面</div><div class="sk-list sk-subl"></div><div class="sk-sh">セクション</div><div class="sk-list sk-seclist"></div>';
     document.body.appendChild(s); document.body.appendChild(d); document.body.appendChild(side);
     s.addEventListener('click', closeDrawer); d.querySelector('.sk-dh button').addEventListener('click', closeDrawer);
     document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeDrawer(); });
     d.querySelector('.sk-tlist').addEventListener('click', function(e){ var a = e.target.closest('a[data-t]'); if (!a) return; e.preventDefault(); goTab(+a.getAttribute('data-t')); });
     mbar();
+    [d, side].forEach(function(x){ x.addEventListener('click', function(e){ var a2 = e.target.closest('a[data-s]'); if (a2) { e.preventDefault(); goSub(a2.getAttribute('data-s')); } }); });
     [d, side].forEach(function(x){ x.addEventListener('click', function(e){ var a = e.target.closest('a[data-i]'); if (a) { e.preventDefault(); go(+a.getAttribute('data-i')); } }); });
   }
   function modebar(){
@@ -557,7 +580,7 @@ body.sk-split .cat.sk-cur .sk-step{display:flex;justify-content:space-between;ga
     else if (!wide && vb.parentNode === slot) vbHome.parentNode.insertBefore(vb, vbHome.nextSibling);
   }
   function nav(force){
-    shell(); var all = secs(); document.body.classList.toggle('sk-has', all.length > 1); modebar(); placeVbar();   // #202 セクションが2つ以上あるタブだけ左の列を出す（#203 ①以外のタブも）
+    shell(); var all = secs(); document.body.classList.toggle('sk-has', all.length > 1 || subBtns().length > 0);   // #208 小タブがある画面も左の列を残す modebar(); placeVbar();   // #202 セクションが2つ以上あるタブだけ左の列を出す（#203 ①以外のタブも）
     var cur = -1;
     for (var i = 0; i < all.length; i++) if (all[i].name === curName) cur = i;
     if (cur < 0 && all.length) { cur = 0; curName = all[0].name; }
@@ -575,17 +598,18 @@ body.sk-split .cat.sk-cur .sk-step{display:flex;justify-content:space-between;ga
     }
     var key = all.map(function(c){ return c.name; }).join('|') + '#' + cur;
     tabList();
-    [].forEach.call(document.querySelectorAll('#sk-drawer .sk-slist, #sk-side .sk-list'), function(l){ if (force || l.getAttribute('data-k') !== key) { l.innerHTML = listHtml(all, cur); l.setAttribute('data-k', key); } });
+    subList();
+    [].forEach.call(document.querySelectorAll('#sk-drawer .sk-slist, #sk-side .sk-seclist'), function(l){ if (force || l.getAttribute('data-k') !== key) { l.innerHTML = listHtml(all, cur); l.setAttribute('data-k', key); } });
     document.documentElement.style.setProperty('--sk-top', (topH() + 16) + 'px');
   }
   var busy = false, t = null;
-  function run(){ if (busy) return; busy = true; try { brand(); catColors(); heads(); paint(document.body); strip(document.body); nav(false); } catch (e) {} busy = false; }
+  function run(){ if (busy) return; busy = true; try { brand(); catColors(); heads(); paint(document.body); strip(document.body); nav(false); } catch (e) {} busy = false; try { placeVbar(); } catch (e2) {} }
   function start(){
     document.body.classList.toggle('sk-split', mode() === 'split');
     run();
     window.addEventListener('resize', function(){ document.documentElement.style.setProperty('--sk-top', (topH() + 16) + 'px'); placeVbar(); });
     // 自分（スキン）の部品の中だけの変化では動き直さない。動き直すと左の列・セクションの組み直しが繰り返される
-    function own(n){ for (var e = n && n.nodeType === 1 ? n : n && n.parentNode; e; e = e.parentNode) { if (e.id === 'sk-mbar' || e.id === 'sk-drawer' || e.id === 'sk-side' || e.id === 'sk-modebar' || e.id === 'sk-vstep' || e.id === 'sk-vcss') return true; } return false; }
+    function own(n){ for (var e = n && n.nodeType === 1 ? n : n && n.parentNode; e; e = e.parentNode) { if (e.classList && e.classList.contains('sk-vslot')) return false; if (e.id === 'vbar') return false; if (e.id === 'sk-mbar' || e.id === 'sk-drawer' || e.id === 'sk-side' || e.id === 'sk-modebar' || e.id === 'sk-vstep' || e.id === 'sk-vcss') return true; } return false; }
     if (window.MutationObserver) new MutationObserver(function(ms){ if (busy) return; var real = false; for (var i = 0; i < ms.length && !real; i++) if (!own(ms[i].target)) real = true; if (!real) return; clearTimeout(t); t = setTimeout(run, 200); }).observe(document.body, { childList: true, subtree: true });
     document.addEventListener('click', function(e){ if (e.target && e.target.closest && e.target.closest('.tabs button')) setTimeout(run, 50); }, true);
   }
