@@ -292,7 +292,7 @@ body.sk-split .cat.sk-cur .sk-step{display:flex;justify-content:space-between;ga
       h += '<a data-t="' + i + '" href="#" class="' + (on ? 'on' : '') + '"' + (on ? ' aria-current="page"' : '') + '><span>' + esc(tabName(b)) + '</span></a>'; });
     if (l.getAttribute('data-k') !== key) { l.innerHTML = h; l.setAttribute('data-k', key); }
     var mt = document.querySelector('#sk-mbar .sk-mt'), act = bs.filter(function(b){ return b.classList.contains('active'); })[0];
-    if (mt && act) mt.textContent = tabName(act);
+    if (mt && act && mt.textContent !== tabName(act)) mt.textContent = tabName(act);   // 同じなら書かない（書くと監視が走り続ける）
   }
   function goTab(i){
     var b = tabBtns()[i]; if (!b) return;
@@ -374,7 +374,9 @@ body.sk-split .cat.sk-cur .sk-step{display:flex;justify-content:space-between;ga
     document.body.classList.toggle('sk-split', mode() === 'split');
     run();
     window.addEventListener('resize', function(){ document.documentElement.style.setProperty('--sk-top', (topH() + 16) + 'px'); placeVbar(); });
-    if (window.MutationObserver) new MutationObserver(function(){ if (busy) return; clearTimeout(t); t = setTimeout(run, 200); }).observe(document.body, { childList: true, subtree: true });
+    // 自分（スキン）の部品の中だけの変化では動き直さない。動き直すと左の列・セクションの組み直しが繰り返される
+    function own(n){ for (var e = n && n.nodeType === 1 ? n : n && n.parentNode; e; e = e.parentNode) { if (e.id === 'sk-mbar' || e.id === 'sk-drawer' || e.id === 'sk-side' || e.id === 'sk-modebar' || e.id === 'sk-vstep' || e.id === 'sk-vcss') return true; } return false; }
+    if (window.MutationObserver) new MutationObserver(function(ms){ if (busy) return; var real = false; for (var i = 0; i < ms.length && !real; i++) if (!own(ms[i].target)) real = true; if (!real) return; clearTimeout(t); t = setTimeout(run, 200); }).observe(document.body, { childList: true, subtree: true });
     document.addEventListener('click', function(e){ if (e.target && e.target.closest && e.target.closest('.tabs button')) setTimeout(run, 50); }, true);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
