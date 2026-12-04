@@ -574,8 +574,10 @@ function mitsumoriLinkUrl_(){
   const marked=lines.find(x=>x.f.indexOf('L')>-1);
   return marked?marked.u:(lines[0]?lines[0].u:'');
 }
-function q(item){const el=getEl(item);if(!el)return '';return readCtl(el).trim();}
-function qmemo(item){const el=getEl(item);if(!el)return '';const fl=el.closest('.field');const mm=fl?fl.querySelector('.memo'):null;return mm?mm.value.trim():'';}
+function q(item){const el=getEl(item);if(!el)return '';if(foodOff_(el))return '';return readCtl(el).trim();}
+// GPCM #205 と同じ考え方：ケータリング区分が「なし」のときは、隠れているケータリング関連の項目（.catering-detail）を空として扱う。入力した値は残る
+function foodOff_(el){const r=el.closest&&el.closest('.catering-detail');if(!r)return false;const c=getEl('ケータリング区分');return !!c&&readCtl(c)==='なし';}
+function qmemo(item){const el=getEl(item);if(!el)return '';if(foodOff_(el))return '';const fl=el.closest('.field');const mm=fl?fl.querySelector('.memo'):null;return mm?mm.value.trim():'';}
 // 各カテゴリ末尾の「セクションメモ」欄(項目に紐付かないカテゴリ共通メモ)を取得する。GPCMボードと共通仕様。
 function sectionMemoEl_(cat){return [...document.querySelectorAll('#hearing [data-sectionmemo]')].find(e=>e.getAttribute('data-sectionmemo')===cat);}
 function sectionMemo_(cat){const el=sectionMemoEl_(cat);return el?el.value.trim():'';}
