@@ -304,7 +304,34 @@ body.sk-split .cat.sk-cur .sk-step{display:flex;justify-content:space-between;ga
 .sk-step button[disabled]{visibility:hidden}
 @media (max-width:1000px){#sk-modebar .sk-seg,#sk-modebar .sk-hint{display:none}body.sk-split.sk-has #sk-side{display:none}body.sk-split.sk-has .wrap,body.sk-split.sk-has .tabs{padding-left:12px!important}body.sk-split .pane.active .cat:not(.sk-cur){display:block!important}body.sk-split .cat.sk-cur .sk-step{display:none}}
 @media (max-width:760px){.pane.active div[style*="display:flex"],.pane.active div[style*="display: flex"],.pane.active div[style*="inline-flex"]{flex-wrap:wrap!important}.pane.active select,.pane.active input:not([type=checkbox]):not([type=radio]),.pane.active textarea{max-width:100%!important;min-width:0!important;box-sizing:border-box}.pane.active label{max-width:100%;white-space:normal!important}.pane.active div[style*="display:flex"]>*,.pane.active div[style*="display: flex"]>*{min-width:0;max-width:100%}.pane.active label>select,.pane.active label>input:not([type=checkbox]):not([type=radio]){margin-left:0!important;margin-top:4px;display:block;width:100%!important}}
-@media (prefers-reduced-motion:reduce){#sk-drawer,#sk-shade{transition:none}body.sk-split .pane.active .cat.sk-cur{animation:none}}
+#sk-mbar{display:none}
+#sk-drawer .sk-tabs{display:none}
+#sk-drawer .sk-sh2{font-size:11px;font-weight:600;color:var(--ap-mute);letter-spacing:.04em;padding:10px 12px 4px}
+.sk-logo-btn{display:inline-flex;align-items:center;gap:4px;border:none;background:none;padding:0;margin:0;cursor:pointer;color:inherit;border-radius:8px}
+.sk-logo-btn:focus-visible,#sk-mbar button:focus-visible,#sk-drawer a:focus-visible{outline:2px solid var(--ap-blue);outline-offset:2px}
+.sk-logo-btn .sk-chev{display:none}
+@media (max-width:760px){
+  .top{position:relative!important}
+  .top .tabs,#sk-modebar{display:none!important}
+  .sk-logo-btn{min-height:44px;min-width:44px}
+  .sk-logo-btn .sk-chev{display:inline-block;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid var(--ap-mute)}
+  #sk-drawer .sk-tabs{display:block}
+  #sk-mbar{display:flex;position:fixed;top:0;left:0;right:0;height:52px;z-index:40;background:rgba(255,255,255,.97);border-bottom:1px solid var(--ap-hair);align-items:center;gap:10px;padding:0 12px;transform:translateY(-102%);transition:transform .2s ease-out}
+  body.sk-mbar-on #sk-mbar{transform:none}
+  #sk-mbar .sk-logo{width:56px}
+  #sk-mbar .sk-mt{flex:1;min-width:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #sk-mbar .sk-msave{border:1px solid var(--ap-blue);background:var(--ap-blue);color:#fff;border-radius:980px;padding:0 16px;min-height:36px;font-size:13px;cursor:pointer}
+  #sk-mbar .sk-msave[disabled]{opacity:.5}
+  .pane.active table.fee,.pane.active table:has(>thead){display:block;overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%!important;width:auto!important}
+  .pane.active table.fee th,.pane.active table:has(>thead) th{white-space:nowrap}
+  .pane.active table.fee tr>:first-child,.pane.active table:has(>thead) tr>:first-child{min-width:9em}
+  .pane.active table.fee td input:not([type=checkbox]):not([type=radio]),.pane.active table:has(>thead) td input:not([type=checkbox]):not([type=radio]){min-width:5em!important}
+  .pane.active table.fee tr>:first-child input:not([type=checkbox]):not([type=radio]),.pane.active table:has(>thead) tr>:first-child input:not([type=checkbox]):not([type=radio]){min-width:12em!important}
+  .pane.active .toolbtn{flex:0 0 auto!important;max-width:100%;min-height:44px;padding:8px 14px!important;font-size:13px!important;line-height:1.3;margin-left:0!important;margin-top:6px}
+  .pane.active label.inl{flex-wrap:wrap!important;gap:6px}
+  .pane.active label.inl>input[type=text]{flex:1 1 100%!important;margin-left:0!important;min-width:0!important}
+}
+@media (prefers-reduced-motion:reduce){#sk-mbar{transition:none}#sk-drawer,#sk-shade{transition:none}body.sk-split .pane.active .cat.sk-cur{animation:none}}
 @media (max-width:640px){
   .top{padding:8px 12px!important}
   .sk-logo{width:64px}
@@ -334,7 +361,10 @@ body.sk-split .cat.sk-cur .sk-step{display:flex;justify-content:space-between;ga
   function brand(){
     var h = document.querySelector('.top .h1'); if (!h || h.querySelector('.sk-logo')) return;
     var w = document.createElement('span'); w.innerHTML = LOGO; var svg = w.firstChild;
-    h.insertBefore(svg, h.firstChild);
+    var lb = document.createElement('button'); lb.type = 'button'; lb.className = 'sk-logo-btn'; lb.setAttribute('data-sk', '1'); lb.setAttribute('aria-label', 'タブとセクションの一覧を開く'); lb.setAttribute('aria-controls', 'sk-drawer');
+    lb.appendChild(svg); var cv = document.createElement('span'); cv.className = 'sk-chev'; cv.setAttribute('aria-hidden', 'true'); lb.appendChild(cv);
+    lb.addEventListener('click', function(){ if (window.innerWidth <= 760) openDrawer(); });
+    h.insertBefore(lb, h.firstChild); svg = lb;
     var sep = document.createElement('span'); sep.className = 'sk-sep'; h.insertBefore(sep, svg.nextSibling);
   }
   var num = 0;
@@ -444,7 +474,7 @@ body.sk-split .cat.sk-cur .sk-step{display:flex;justify-content:space-between;ga
     else if (st.parentNode) st.parentNode.removeChild(st);
   }
   var vIdx = 0;
-  function topH(){ var t = document.querySelector('.top'); return t ? Math.round(t.getBoundingClientRect().height) : 0; }
+  function topH(){ if (window.innerWidth <= 760) return 52; var t = document.querySelector('.top'); return t ? Math.round(t.getBoundingClientRect().height) : 0; }
   function go(i){
     var cs = secs(); if (!cs[i]) return; curName = cs[i].name;
     if (cs[i].real && cs[i].el.classList.contains('collapsed')) cs[i].el.classList.remove('collapsed');
@@ -459,17 +489,49 @@ body.sk-split .cat.sk-cur .sk-step{display:flex;justify-content:space-between;ga
     return h;
   }
   function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function closeDrawer(){ var d = document.getElementById('sk-drawer'), s = document.getElementById('sk-shade'); if (d) d.classList.remove('on'); if (s) s.classList.remove('on'); }
-  function openDrawer(){ nav(true); document.getElementById('sk-drawer').classList.add('on'); document.getElementById('sk-shade').classList.add('on'); }
+  function closeDrawer(){ var d = document.getElementById('sk-drawer'), s = document.getElementById('sk-shade'); var was = d && d.classList.contains('on'); if (d) d.classList.remove('on'); if (s) s.classList.remove('on'); if (was && lastFocus && lastFocus.focus) { try { lastFocus.focus({ preventScroll: true }); } catch (e) {} } }
+  var lastFocus = null;
+  function openDrawer(){ nav(true); lastFocus = document.activeElement; var d = document.getElementById('sk-drawer'); d.querySelector('.sk-dh span').textContent = window.innerWidth <= 760 ? 'タブとセクション' : '目次'; d.classList.add('on'); document.getElementById('sk-shade').classList.add('on'); var a = d.querySelector('a.on') || d.querySelector('a'); if (a) setTimeout(function(){ a.focus(); }, 30); }
+  // #205 スマホのタブ切り替え（元の .tabs のボタンを押すので、タブの動きはそのまま）
+  function tabBtns(){ return [].slice.call(document.querySelectorAll('.top .tabs button')); }
+  function tabName(b){ return b.textContent.replace(/\s+/g, ' ').trim(); }
+  function tabList(){
+    var l = document.querySelector('#sk-drawer .sk-tlist'); if (!l) return;
+    var bs = tabBtns(), h = '', key = '';
+    bs.forEach(function(b, i){ if (b.offsetParent === null && getComputedStyle(b).display === 'none') return; var on = b.classList.contains('active'); key += i + (on ? '*' : '') + tabName(b) + '|';
+      h += '<a data-t="' + i + '" href="#" class="' + (on ? 'on' : '') + '"' + (on ? ' aria-current="page"' : '') + '><span>' + esc(tabName(b)) + '</span></a>'; });
+    if (l.getAttribute('data-k') !== key) { l.innerHTML = h; l.setAttribute('data-k', key); }
+    var mt = document.querySelector('#sk-mbar .sk-mt'), act = bs.filter(function(b){ return b.classList.contains('active'); })[0];
+    if (mt && act) mt.textContent = tabName(act);
+  }
+  function goTab(i){
+    var b = tabBtns()[i]; if (!b) return;
+    closeDrawer(); b.click();
+    setTimeout(function(){ curName = ''; run(); var p = document.querySelector('.pane.active'); if (p) window.scrollTo({ top: Math.max(0, p.getBoundingClientRect().top + window.pageYOffset - 64), behavior: 'auto' }); }, 80);
+  }
+  // 下へ進んだら細い帯（ロゴ・今のタブ名・保存）を出す
+  function mbar(){
+    if (document.getElementById('sk-mbar')) return;
+    var m = document.createElement('div'); m.id = 'sk-mbar';
+    m.innerHTML = '<button type="button" class="sk-logo-btn" data-sk="1" aria-label="タブとセクションの一覧を開く" aria-controls="sk-drawer">' + LOGO + '<span class="sk-chev" aria-hidden="true"></span></button><span class="sk-mt"></span><button type="button" class="sk-msave" data-sk="1">保存</button>';
+    var sv = m.querySelector('svg'); if (sv) sv.setAttribute('class', 'sk-logo');
+    m.querySelector('.sk-logo-btn').addEventListener('click', openDrawer);
+    m.querySelector('.sk-msave').addEventListener('click', function(){ var s = document.getElementById('saveCaseBtn'); if (s) s.click(); });
+    document.body.appendChild(m);
+    var tick = false;
+    window.addEventListener('scroll', function(){ if (tick) return; tick = true; requestAnimationFrame(function(){ tick = false; var t = document.querySelector('.top'), lim = t ? t.offsetTop + t.offsetHeight : 200; document.body.classList.toggle('sk-mbar-on', window.innerWidth <= 760 && window.pageYOffset > lim); }); }, { passive: true });
+  }
   function shell(){
     if (document.getElementById('sk-drawer')) return;
     var d = document.createElement('nav'); d.id = 'sk-drawer'; d.setAttribute('aria-label', 'セクションの目次');
-    d.innerHTML = '<div class="sk-dh"><span>目次</span><button type="button" data-sk="1">閉じる</button></div><div class="sk-list"></div>';
+    d.innerHTML = '<div class="sk-dh"><span>目次</span><button type="button" data-sk="1">閉じる</button></div><div class="sk-tabs"><div class="sk-sh2">タブ</div><div class="sk-list sk-tlist"></div><div class="sk-sh2">このタブのセクション</div></div><div class="sk-list sk-slist"></div>';
     var s = document.createElement('div'); s.id = 'sk-shade';
     var side = document.createElement('nav'); side.id = 'sk-side'; side.setAttribute('aria-label', 'セクション'); side.innerHTML = '<div class="sk-sh">会場・日程</div><div class="sk-vslot"></div><div class="sk-sh">セクション</div><div class="sk-list"></div>';
     document.body.appendChild(s); document.body.appendChild(d); document.body.appendChild(side);
     s.addEventListener('click', closeDrawer); d.querySelector('.sk-dh button').addEventListener('click', closeDrawer);
     document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeDrawer(); });
+    d.querySelector('.sk-tlist').addEventListener('click', function(e){ var a = e.target.closest('a[data-t]'); if (!a) return; e.preventDefault(); goTab(+a.getAttribute('data-t')); });
+    mbar();
     [d, side].forEach(function(x){ x.addEventListener('click', function(e){ var a = e.target.closest('a[data-i]'); if (a) { e.preventDefault(); go(+a.getAttribute('data-i')); } }); });
   }
   function modebar(){
@@ -512,7 +574,8 @@ body.sk-split .cat.sk-cur .sk-step{display:flex;justify-content:space-between;ga
       if (split && j === cur && cs[j].classList.contains('collapsed')) cs[j].classList.remove('collapsed');
     }
     var key = all.map(function(c){ return c.name; }).join('|') + '#' + cur;
-    [].forEach.call(document.querySelectorAll('#sk-drawer .sk-list, #sk-side .sk-list'), function(l){ if (force || l.getAttribute('data-k') !== key) { l.innerHTML = listHtml(all, cur); l.setAttribute('data-k', key); } });
+    tabList();
+    [].forEach.call(document.querySelectorAll('#sk-drawer .sk-slist, #sk-side .sk-list'), function(l){ if (force || l.getAttribute('data-k') !== key) { l.innerHTML = listHtml(all, cur); l.setAttribute('data-k', key); } });
     document.documentElement.style.setProperty('--sk-top', (topH() + 16) + 'px');
   }
   var busy = false, t = null;
