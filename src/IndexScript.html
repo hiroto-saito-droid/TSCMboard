@@ -389,11 +389,14 @@ function removeBlock(id){if(state.blocks.length<=1)return;state.blocks=state.blo
 const RAKU_NOTE={'フル':'現場復帰・ゴミ回収あり','ライト':'現場復帰(15分程度)・ゴミ回収(1袋目安)','なし':''};
 // ①ヒアリングシートで「会場固有オプション」の下(一番下)にまとめて表示する区分。
 const BOTTOM_CATS_=['ケータリング','持込'];
+// GPCMボード #217 と同じ：テキスト出力は閉じたまま。開いたら、描き直しても開いたまま（この画面を開いている間）
+const TX217_={out:false};
+document.addEventListener('toggle',function(e){const t=e.target;if(t&&t.id==='tx217out')TX217_.out=t.open;},true);
 function renderHearing(){
   const host=document.getElementById('hearing');
   const b=activeBlock();
   let html=`<div class="tools">
-    <details open><summary>📄 テキスト出力</summary>
+    <details id="tx217out"${TX217_.out?' open':''}><summary>📄 テキスト出力</summary>
       <div><button class="toolbtn" onclick="doExport()">📝 テキスト出力を生成</button>
       <button class="toolbtn sec" onclick="doExportTmpl('yoyakuflow')">📧 予約フロー</button>
       <button class="toolbtn sec" onclick="doExportTmpl('houkoku')">📣 成約報告</button>
