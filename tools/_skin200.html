@@ -51,6 +51,19 @@ button:active,.chip:active,.toolbtn:active,.pill:active{transform:translateY(1px
 .sk-soft .sk-soft{background:#fff!important}
 .case-url-box{background:var(--ap-bg)!important;border:1px solid var(--ap-hair)!important;border-radius:12px!important}
 #nowLoadingOverlay{background:rgba(245,245,247,.92)!important;color:var(--ap-ink)!important}
+.pc-blue{--pc-bg:#e8f1fd;--pc-bd:#b9d4f4;--pc-tx:#0a4b8c}
+.pc-green{--pc-bg:#e6f5ea;--pc-bd:#b4dfc1;--pc-tx:#17603a}
+.pc-teal{--pc-bg:#e2f3f5;--pc-bd:#ace0e6;--pc-tx:#0c5a66}
+.pc-orange{--pc-bg:#fff1e2;--pc-bd:#f5cf9f;--pc-tx:#7f4300}
+.pc-rose{--pc-bg:#fde9ee;--pc-bd:#f4bccb;--pc-tx:#9a1d3d}
+.pc-yellow{--pc-bg:#fff7da;--pc-bd:#efdc94;--pc-tx:#6b5300}
+.pc-purple{--pc-bg:#f0ebfb;--pc-bd:#d2c4f1;--pc-tx:#51329a}
+.pc-pink{--pc-bg:#fbeaf5;--pc-bd:#efc0dd;--pc-tx:#82285e}
+.pc-red{--pc-bg:#fdeceb;--pc-bd:#f3c0bc;--pc-tx:#a3221b}
+.pc-gray{--pc-bg:#f2f2f5;--pc-bd:#d2d2d7;--pc-tx:#1d1d1f}
+button.pc,a.pc,.top button.pc,.top a.pc,.top #saveCaseBtn.pc,.toolbtn.pc,.sk-btn.pc,.sk-primary.pc,.sk-danger.pc,.q7 .b.pc{background:var(--pc-bg)!important;border:1px solid var(--pc-bd)!important;color:var(--pc-tx)!important;font-weight:600!important}
+button.pc:hover,a.pc:hover,.top button.pc:hover,.toolbtn.pc:hover,.sk-btn.pc:hover,.q7 .b.pc:hover{border-color:var(--pc-tx)!important;background:var(--pc-bg)!important;filter:saturate(1.25)}
+button.pc[disabled],.q7 .b.pc[disabled]{opacity:.5!important;cursor:not-allowed!important;filter:none}
 #nowLoadingOverlay .spin{border-color:var(--ap-hair)!important;border-top-color:var(--ap-blue)!important}
 .fee th{background:var(--ap-bg)!important;color:var(--ap-ink)!important}
 .fee th,.fee td{border-color:var(--ap-hair)!important}
@@ -212,10 +225,19 @@ body.skp-open #skp-shade{opacity:1;pointer-events:auto}
       if (n.textContent !== want) n.textContent = want;
     }
   }
+  // #226 ボタンは役割ごとにパステルの色で見分ける（保存＝青・追加＝緑・読み込み＝青緑・送る＝橙・確定＝ばら・確認＝黄・出力＝紫・AI＝桃・削除＝赤・その他＝灰）
+  var PC = [[/(削除|破棄|取り消|外す|キャンセル)/, 'red'], [/保存/, 'blue'], [/(AI|Gem)/i, 'pink'], [/(確定|反映（確定）)/, 'rose'], [/(送る|送信|発行)/, 'orange'], [/(新規|追加|^[＋+])/, 'green'],
+    [/(読み込|読込|開く|取込|ボードに反映|スプシに反映|取り込)/, 'teal'], [/(プレビュー|確認)/, 'yellow'], [/(出力|生成|コピー|URL|共有|報告|メール|フロー|リンク|印刷|PDF|ダウンロード|サマリー)/, 'purple']];
+  function pastel(b){
+    if (b.closest('.tabs') || b.closest('.stabs') || b.closest('.chip') || b.classList.contains('chip') || b.closest('.richbar') || b.closest('.seg') || b.closest('.sk-step') || b.closest('.apw-card') || b.closest('#apuBox') || b.closest('.avqty')) return;
+    var t = (b.textContent || '').replace(/s+/g, ''); if (t.length <= 1) return;
+    var k = 'gray'; for (var i = 0; i < PC.length; i++) if (PC[i][0].test(t)) { k = PC[i][1]; break; }
+    if (!b.classList.contains('pc')) b.classList.add('pc'); if (!b.classList.contains('pc-' + k)) b.classList.add('pc-' + k);
+  }
   function paint(root){
     var bs = root.querySelectorAll('button:not([data-sk]), a.pill:not([data-sk])');
     for (var i = 0; i < bs.length; i++) {
-      var b = bs[i]; b.setAttribute('data-sk', '1');
+      var b = bs[i]; b.setAttribute('data-sk', '1'); try { pastel(b); } catch (eP) {}
       if (b.closest('.tabs') || b.closest('.chip') || b.classList.contains('chip') || b.closest('.top') || b.closest('.richbar')) continue;
       var txt = (b.textContent || '').replace(/\s+/g, ''), bg = b.style.backgroundColor;
       if (b.classList.contains('toolbtn') || (bg && bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)' && !/^(none|transparent)$/.test(b.style.background))) {

@@ -108,16 +108,18 @@ function loadCaseById(caseId){
   closeLoadCaseModal();
   const status=document.getElementById('saveCaseStatus');
   if(status)status.textContent='読み込み中…';
+  const apw=APW.caseOpen('案件を開いています',['案件データを取得','画面に反映']).step(0);   // #228 段階表示
   google.script.run.withSuccessHandler(function(r){
     let res={};try{res=JSON.parse(r);}catch(e){}
-    if(res.error){if(status)status.textContent='読み込みエラー: '+res.error;return;}
+    if(res.error){if(status)status.textContent='読み込みエラー: '+res.error;apw.fail(res.error,function(){loadCaseById(caseId);});return;}
+    apw.step(1);setTimeout(function(){apw.done();APW.caseClose();},0);
     currentCaseId=res.caseId;
     const blocks=(res.blocks&&res.blocks.length)?res.blocks:[{id:1,venueName:res.venueName||'',venueAddress:res.venueAddress||'',snap:null}];
     let maxId=0; blocks.forEach(b=>{if(b.id>maxId)maxId=b.id;});
     state={blocks:blocks,active:blocks[0].id,seq:maxId};
     renderAll();
     if(status)status.textContent='読み込みました（'+(res.updatedAt||'')+'）';
-  }).withFailureHandler(function(err){
+  }).withFailureHandler(function(err){try{apw.fail('読み込めませんでした',function(){loadCaseById(caseId);});}catch(x){}
     if(status)status.textContent='読み込みエラー: '+err;
   }).loadCase(caseId);
 }
@@ -402,8 +404,10 @@ function renderHearing(){
       <button class="toolbtn sec" onclick="doExportTmpl('houkoku')">📣 成約報告</button>
       <button class="toolbtn sec" onclick="doExportTmpl('isshukan')">🗓️ 1週間前共有</button>
       <button class="toolbtn sec" onclick="doExportTmpl('zenjitsu')">📌 前日共有</button>
+      <span id="ext222Btns" style="display:none"><button class="toolbtn sec" onclick="ext222Report_('houkoku',this)">外注(成約報告)</button><button class="toolbtn sec" onclick="ext222Report_('isshukan',this)">外注(1週間前確定)</button><button class="toolbtn sec" onclick="ext222Report_('zenjitsu',this)">外注(前日共有)</button></span>
       <button class="toolbtn sec" onclick="outputCaseUrl()">🔗 URL発行</button>
       <button class="toolbtn sec" onclick="copyOut()">コピー</button><span id="copyOutStatus" style="font-size:11px;margin-left:6px"></span></div>
+      <div id="ext222Note" role="status" aria-live="polite" style="display:none;font-size:12px;margin:4px 0;line-height:1.6"></div>
       <textarea id="outText" readonly placeholder="「テキスト出力を生成」を押すと表示されます"></textarea></details></div>
   <div class="banner" id="cateringBanner"></div>`;
   if(!HEARING.length){
@@ -423,6 +427,7 @@ function renderHearing(){
         var msKey=it.item.replace('（提供時間帯）','（複数提供）');
         extra='<div class="multi-serve" style="margin-top:4px"><label class="inl" style="font-size:12px"><input type="checkbox" class="ms-chk"> 複数回提供（時間を分けて提供）</label><div class="ms-list" style="display:none;margin-top:4px"></div><button type="button" class="toolbtn sec ms-add" style="display:none;margin-top:4px;font-size:11px;padding:4px 8px">＋時間を追加</button><input type="hidden" class="ms-data" data-item="'+msKey+'"></div>';
       }
+      if(it.item==='飲食有無'){extra=vtc221Html_();}   // #222 外注スプシに反映
       if(it.item==='持込内容'){
         extra='<div style="margin-top:6px"><div style="font-size:11px;color:#64748b;margin-bottom:2px">搬入・搬出時間（持込/併用時）</div><div style="display:flex;gap:6px;align-items:center;margin:2px 0"><span style="font-size:12px;width:36px">搬入</span>'+ctl({type:'timerange',item:'搬入時間帯',value:''})+'</div><div style="display:flex;gap:6px;align-items:center;margin:2px 0"><span style="font-size:12px;width:36px">搬出</span>'+ctl({type:'timerange',item:'搬出時間帯',value:''})+'</div></div>';
       }
@@ -459,13 +464,14 @@ function renderHearing(){
     if(ot)sel.addEventListener('change',()=>{ot.style.display=(sel.value==='その他')?'inline-block':'none';});
   });
   const c=getEl('ケータリング区分'); if(c)c.addEventListener('change',applyCatering);
-  const foodEl=getEl('飲食有無'); if(foodEl)foodEl.addEventListener('change',applyCatering);
+  const foodEl=getEl('飲食有無'); if(foodEl){foodEl.addEventListener('change',applyCatering);foodEl.addEventListener('change',()=>{try{vtc221Vis_();}catch(e){}});}
   const stEl=getEl('ステータス'); if(stEl)stEl.addEventListener('change',updateStatusPill);
   const rk=getEl('ラクラクパック'); if(rk)rk.addEventListener('change',()=>{const mm=rk.closest('.field').querySelector('.memo'); if(mm&&RAKU_NOTE[rk.value]!==undefined)mm.value=RAKU_NOTE[rk.value];});
   const ms=getEl('見積送付'); if(ms)ms.addEventListener('change',applyMitsumoriUrlVisibility_);
   // 利用日が変わったら、この会場/日程ブロックのチップ表示(日付付き)もその場で更新する。
   const dateEl=getEl('利用日'); if(dateEl)dateEl.addEventListener('change',()=>{const ab=activeBlock();ab.snap=ab.snap||blankSnap();ab.snap.vals=ab.snap.vals||{};ab.snap.vals['利用日']=dateEl.value;renderVenueBar();});
   restore(b.snap);
+  try{vtc221Vis_();}catch(e){}   // #222
   try{initMultiServe_();}catch(e){}
   try{initDrinkExt_();}catch(e){}
   try{applyDrinkExtVisibility_();}catch(e){}
@@ -531,7 +537,7 @@ function ensureFoodItem_(){
   if(!sec)return;
   const after=sec.items.findIndex(i=>i.item==='来場人数');
   const idx=after>-1?after+1:sec.items.length;
-  sec.items.splice(idx,0,{item:'飲食有無',type:'select',options:['自社','持込','併用'],value:'',memo:''});
+  sec.items.splice(idx,0,{item:'飲食有無',type:'select',options:['自社','持込','併用','外注(VTC)','外注(結)'],value:'',memo:''});
 }
 // 「お食事人数」「飲み放題のみ人数」(#33、GPCMと揃える)。マスタに行が無い場合は
 // コード側で「来場人数」の直後に差し込む(来場人数→お食事人数→飲み放題のみ人数の順)。
@@ -1136,7 +1142,8 @@ function handleLayoutFile_(f,key){
   if(!f)return;
   if(!/^image\//.test(f.type||'')){alert('画像ファイル（PNG・JPEG等）をドロップしてください。');return;}
   const box=document.getElementById(key+'-preview');const nm=document.getElementById(key+'-name');
-  const rd=new FileReader();rd.onload=e=>{
+  const tk=APU.start(f,'レイアウト図');const rd=new FileReader();tk.reader(rd);rd.onerror=()=>tk.ng('読み込めませんでした');rd.onload=e=>{
+    tk.ok('取り込みました（保存で案件に入ります）');
     if(box)box.innerHTML='<img src="'+e.target.result+'" onclick="showImgFull_(this.src)">';if(nm)nm.textContent=f.name;
     const b=activeBlock();if(!b.layoutImgs)b.layoutImgs={};b.layoutImgs[key]={data:e.target.result,name:f.name};
   };rd.readAsDataURL(f);
@@ -1506,11 +1513,12 @@ function renderConfirmation(){
     if(!f||!statusEl)return;
     if(f.type!=='application/pdf'){statusEl.textContent='PDFファイルを選択してください';statusEl.style.color='#dc2626';return;}
     statusEl.textContent='読み取り中…（数十秒かかる場合があります）';statusEl.style.color='#64748b';
-    const reader=new FileReader();
+    const tk=APU.start(f,'見積書PDFの読み取り');const reader=new FileReader();tk.reader(reader);
     reader.onload=()=>{
-      const base64=String(reader.result).split(',')[1]||'';
+      const base64=String(reader.result).split(',')[1]||'';tk.send();
       google.script.run
         .withSuccessHandler(res=>{
+          if(res&&res.ok)tk.ok('読み取りました');else tk.ng('読み取れませんでした');
           if(res&&res.ok){
             const pcEl=document.getElementById('confPreConfirmed');
             if(pcEl)pcEl.value='￥'+Number(res.amount).toLocaleString();
@@ -1527,6 +1535,7 @@ function renderConfirmation(){
           }
         })
         .withFailureHandler(err=>{
+          tk.ng('読み取れませんでした');
           statusEl.textContent='取得に失敗しました：'+err+'（手入力をお願いします）';
           statusEl.style.color='#dc2626';
         })
@@ -1696,4 +1705,65 @@ loadAllMasters_(function(){
   else{renderAll();}
 });
 
+// #221 飲食有無「外注」：外注先（VTC）との案件管理スプレッドシートへ反映する。押したときだけ書く（自動では書かない）
+function vtc221Html_(){return '<div class="vtc221" style="display:none;margin-top:8px"><button type="button" class="toolbtn vtc221-btn" onclick="vtc221Send_(this)">外注スプシに反映</button><a class="vtc221-link" target="_blank" rel="noopener" style="display:none;margin-left:10px;font-size:13px"></a><div class="vtc221-msg" role="status" aria-live="polite" style="font-size:12px;margin-top:6px;color:#424245;white-space:pre-line;line-height:1.6"></div></div>';}
+// #222 飲食有無 → 外注先（外注(VTC)・旧「外注」→ VTC、外注(結) → 結、それ以外は ''）
+function ext222Partner_(v){let t=String(v==null?q('飲食有無'):v);try{t=t.normalize('NFKC');}catch(e){}t=t.replace(/\s/g,'');if(!/^外注/.test(t))return '';return /結/.test(t)?'結':'VTC';}
+const EXT222_INFO_={};
+function vtc221Vis_(){const el=getEl('飲食有無');if(!el)return;const pt=ext222Partner_();const b=el.closest('.field').querySelector('.vtc221');
+  if(b){b.style.display=pt?'':'none';const bt=b.querySelector('.vtc221-btn');if(bt&&!bt.disabled)bt.textContent='外注スプシに反映（'+(pt||'VTC')+'）';if(pt)ext222Info_(b,pt);}
+  const tb=document.getElementById('ext222Btns');if(tb)tb.style.display=pt?'':'none';}
+// 反映済みならスプシへのリンクを出す（案件・日程・外注先ごとに1回だけ聞く）
+function ext222Link_(box,r){const a=box.querySelector('.vtc221-link');if(!a)return;if(r&&r.url){a.href=r.url;a.textContent='外注スプシを開く（'+r.partner+'「'+r.tab+'」タブ '+r.no+'番・'+r.colL+'列）';a.style.display='';}else{a.removeAttribute('href');a.style.display='none';}}
+function ext222Info_(box,pt){if(!currentCaseId)return ext222Link_(box,null);const k=currentCaseId+'|'+activeBlock().id+'|'+pt;if(EXT222_INFO_[k]!==undefined)return ext222Link_(box,EXT222_INFO_[k]);EXT222_INFO_[k]=null;
+  google.script.run.withSuccessHandler(r=>{EXT222_INFO_[k]=(r&&r.ok&&r.url)?r:null;if(ext222Partner_()===pt)ext222Link_(box,EXT222_INFO_[k]);}).withFailureHandler(()=>{}).apiExtInfo222(JSON.stringify({caseId:currentCaseId,blockId:activeBlock().id,inshoku:q('飲食有無')}));}
+function ext222Report_(kind,btn){
+  const out=document.getElementById('outText'),note=document.getElementById('ext222Note');
+  const say=(h,bad)=>{note.style.display=h?'':'none';note.style.color=bad?'#d70015':'#424245';note.textContent='';if(h){if(typeof h==='string')note.textContent=h;else note.appendChild(h);}};
+  const pt=ext222Partner_();if(!pt){say('飲食有無が「外注(VTC)」「外注(結)」のときだけ作れます',true);return;}
+  if(!currentCaseId){say('先に案件を保存してから押してください',true);return;}
+  const lb=btn.textContent;btn.disabled=true;btn.textContent='作成中…';say('外注スプシを読んでいます…');
+  try{line167Hide_();}catch(e){}
+  google.script.run.withSuccessHandler(r=>{btn.disabled=false;btn.textContent=lb;
+    if(!r||!r.ok){say('作れませんでした：'+((r&&r.error)||'不明なエラー'),true);return;}
+    out.value=r.text;const f=document.createDocumentFragment();
+    const p1=document.createElement('div');p1.textContent=r.partner+'「'+r.tab+'」タブ '+r.no+'番（'+r.colL+'列）の今の内容から作りました。';f.appendChild(p1);
+    if(r.url){const a=document.createElement('a');a.href=r.url;a.target='_blank';a.rel='noopener';a.textContent='外注スプシを開く';f.appendChild(a);}
+    (r.warn||[]).forEach(w=>{const d=document.createElement('div');d.style.color='#b42318';d.textContent='※'+w;f.appendChild(d);});
+    say(f);
+  }).withFailureHandler(e=>{btn.disabled=false;btn.textContent=lb;say('作れませんでした：'+(e&&e.message||e),true);})
+    .apiExtReport222(JSON.stringify({caseId:currentCaseId,blockId:activeBlock().id,inshoku:q('飲食有無'),kind:kind,staff:String(salesRepText_()||'').replace(/[（(].*$/,'')}));
+}
+function vtc221Send_(btn){
+  const box=btn.closest('.vtc221'),msg=box.querySelector('.vtc221-msg');
+  const say=(t,bad)=>{msg.textContent=t;msg.style.color=bad?'#d70015':'#424245';};
+  const pt=ext222Partner_();if(!pt){say('飲食有無が「外注(VTC)」「外注(結)」のときだけ反映できます',true);return;}
+  if(!currentCaseId){say('先に案件を保存してから押してください',true);return;}
+  if(!q('利用日')){say('利用日を入れてから押してください',true);return;}
+  btn.disabled=true;const lb=btn.textContent;btn.textContent='反映しています…';say('');
+  google.script.run.withSuccessHandler(r=>{
+    btn.disabled=false;btn.textContent=lb;
+    if(!r||!r.ok){say('反映できませんでした：'+((r&&r.error)||'不明なエラー'),true);return;}
+    EXT222_INFO_[currentCaseId+'|'+activeBlock().id+'|'+pt]=r;ext222Link_(box,r);
+    const L=[(r.partner?r.partner+'の':'')+'「'+r.tab+'」タブの '+r.no+' 番に反映しました'+(r.added?'（列を足して '+r.no+' 番を作りました）':'')+(r.made?'（タブを新しく作りました）':'')+(r.matched?'（手で先に入れてあった同じ日・同じ会場の欄です。空いている欄だけ足しています）':'')];
+    L.push(r.done.length?'書いた項目：'+r.done.join('、'):'変わった項目はありません');
+    if(r.kept.length)L.push('手入力があるため触らなかった項目：'+r.kept.join('、'));
+    if(!r.priced)L.push('総売上は特別プランなど金額が決まっていないものがあるため入れていません（手入力してください）');
+    if(r.moved)L.push(r.moved);
+    say(L.join('\n'));
+  }).withFailureHandler(e=>{btn.disabled=false;btn.textContent=lb;say('反映できませんでした：'+(e&&e.message||e),true);}).apiVtcSync221(JSON.stringify(vtc221Payload_()));
+}
+// TSCMの項目名で外注スプシへ送る内容を組む（会場名・住所は上部の会場バーの自由入力）
+function salesRepText_(){return String(q('営業担当')||'').trim();}
+function vtc221Payload_(){
+  const b=activeBlock(),d=q('利用日')||'',tr=parseTimeRangeStr_(q('利用時間')||''),m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d),wd=m?WEEKDAY_JP_[new Date(+m[1],+m[2]-1,+m[3]).getDay()]:'';
+  const num=v=>{const x=/(\d+)/.exec(String(v||'').normalize('NFKC'));return x?Number(x[1]):0;};
+  const co=String(q('会社名')||'').trim(),pe=String(q('担当者')||'').trim();
+  const people=num(q('来場人数')),mealN=num(q('お食事人数'))||(q('食事プラン')?people:0);
+  return {caseId:currentCaseId||'',blockId:b.id||'',inshoku:q('飲食有無'),date:d,dateText:d?(d.replace(/-/g,'/')+'('+wd+')'+(tr?tr.start+'～'+tr.end:'')):'',
+    sales:salesRepText_(),status:q('ステータス'),venueId:'',venueName:String(b.venueName||'').trim(),address:String(b.venueAddress||'').trim(),
+    customer:(co?co+(pe?'　':''):'')+(pe?withSama(pe):''),serve:q('ドリンクタイプ（提供時間帯）')||q('食事プラン（提供時間帯）')||'',
+    mealPlan:q('食事プラン'),mealOther:'',mealExtras:[],mealN:mealN,drinkOnlyN:num(q('飲み放題のみ人数')),people:people,
+    drinkPlan:q('ドリンクタイプ'),extMin:num(q('飲み放題延長分数')),kampai:[],extraNote:''};
+}
 </script>

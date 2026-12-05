@@ -102,7 +102,103 @@ label.inl{display:flex;gap:6px;align-items:center;font-size:12px;color:#334155}
   .vbar input[type=text]{width:100%;min-width:0}
 }
 </style></head><body>
-<div id="nowLoadingOverlay"><div class="spin"></div><div class="msg">Now Loading…（本体スクリプトを読み込み中）</div></div>
+<div id="nowLoadingOverlay"><div id="apwBoot"></div></div>
+<!-- AP-WAIT (#227/#228 2026-12-06) 待ち時間の部品：段階表示（読み込み中）とアップロード進捗。ボード・TSCM・飲食カレンダー・本予約フォーム共通 -->
+<style id="apWaitCss">
+.apw-card{background:#fff;border:1px solid #d2d2d7;border-radius:18px;padding:22px 26px;min-width:280px;max-width:92vw;color:#1d1d1f;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Hiragino Sans","Noto Sans JP",sans-serif}
+.apw-ttl{font-size:15px;font-weight:600;margin:0 0 12px;letter-spacing:.01em}
+.apw-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.apw-steps li{display:flex;align-items:center;gap:10px;font-size:14px;color:#86868b;transition:color .2s}
+.apw-steps li .apw-ic{width:20px;height:20px;border-radius:50%;border:2px solid #d2d2d7;flex:none;box-sizing:border-box;position:relative}
+.apw-steps li.on{color:#1d1d1f;font-weight:600}
+.apw-steps li.on .apw-ic{border-color:#d2d2d7;border-top-color:#0066cc;animation:apwSpin .8s linear infinite}
+.apw-steps li.ok{color:#1d1d1f}
+.apw-steps li.ok .apw-ic{border-color:#0066cc;background:#0066cc}
+.apw-steps li.ok .apw-ic::after{content:"";position:absolute;left:5px;top:2px;width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.apw-steps li.ng{color:#b42318}
+.apw-steps li.ng .apw-ic{border-color:#b42318;background:#b42318}
+.apw-steps li .apw-sub{font-weight:400;color:#86868b;font-size:12px;margin-left:4px}
+.apw-retry{margin-top:14px;display:none;min-height:44px;padding:0 22px;border-radius:999px;border:0;background:#0066cc;color:#fff;font-size:14px;cursor:pointer}
+.apw-retry:focus-visible,.apu-x:focus-visible{outline:2px solid #0066cc;outline-offset:2px}
+#apwCase{position:fixed;inset:0;z-index:99990;display:none;align-items:center;justify-content:center;background:rgba(245,245,247,.72)}
+#apuBox{position:fixed;right:16px;bottom:16px;z-index:99991;width:340px;max-width:calc(100vw - 32px);display:none;flex-direction:column;gap:8px}
+.apu-item{background:#fff;border:1.5px dashed #86868b;border-radius:14px;padding:12px 14px;color:#1d1d1f;font-size:13px;font-family:inherit}
+.apu-item.ok{border-style:solid;border-color:#0066cc}
+.apu-item.ng{border-style:solid;border-color:#b42318}
+.apu-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.apu-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.apu-pct{font-variant-numeric:tabular-nums;color:#424245;flex:none}
+.apu-bar{height:6px;border-radius:3px;background:#e8e8ed;margin:8px 0 6px;overflow:hidden}
+.apu-bar i{display:block;height:100%;width:0;background:#0066cc;border-radius:3px;transition:width .25s}
+.apu-item.ng .apu-bar i{background:#b42318}
+.apu-st{color:#424245;font-size:12px}
+.apu-item.ng .apu-st{color:#b42318}
+.apu-x{float:right;border:0;background:transparent;color:#424245;font-size:12px;cursor:pointer;min-height:24px}
+@keyframes apwSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.apw-steps li.on .apw-ic{animation:none;border-color:#0066cc}.apu-bar i{transition:none}}
+</style>
+<script>
+// 段階表示：APW.open(枠の要素, 題, [手順…]) → .step(i) で i番目を「いまここ」、前を✓に。.done() で全部✓、.fail(文言, もう一度の処理) で×と「もう一度」
+var APW = (function () {
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function open(host, title, steps) {
+    host.innerHTML = '<div class="apw-card" role="status" aria-live="polite"><p class="apw-ttl">' + esc(title) + '</p><ol class="apw-steps">' +
+      steps.map(function (s) { return '<li><span class="apw-ic" aria-hidden="true"></span><span class="apw-t">' + esc(s) + '</span><span class="apw-sub"></span></li>'; }).join('') +
+      '</ol><button type="button" class="apw-retry">もう一度</button></div>';
+    var lis = host.querySelectorAll('.apw-steps li'), cur = -1;
+    var api = {
+      step: function (i, sub) { cur = i; for (var k = 0; k < lis.length; k++) { lis[k].className = k < i ? 'ok' : k === i ? 'on' : ''; } if (sub != null && lis[i]) lis[i].querySelector('.apw-sub').textContent = sub; return api; },
+      sub: function (txt) { if (lis[cur]) lis[cur].querySelector('.apw-sub').textContent = txt || ''; return api; },
+      done: function () { for (var k = 0; k < lis.length; k++) lis[k].className = 'ok'; return api; },
+      fail: function (msg, retry) { if (lis[cur]) { lis[cur].className = 'ng'; lis[cur].querySelector('.apw-sub').textContent = msg || '読み込めませんでした'; } var b = host.querySelector('.apw-retry'); if (b && retry) { b.style.display = 'inline-block'; b.onclick = retry; b.focus(); } return api; }
+    };
+    return api;
+  }
+  // 案件の読み込みなど画面の上に出す版
+  var caseBox = null, caseApi = null, timer = 0;
+  function caseOpen(title, steps) {
+    if (!caseBox) { caseBox = document.createElement('div'); caseBox.id = 'apwCase'; document.body.appendChild(caseBox); }
+    clearTimeout(timer); caseApi = open(caseBox, title, steps); caseBox.style.display = 'flex'; return caseApi;
+  }
+  function caseClose(delay) { clearTimeout(timer); timer = setTimeout(function () { if (caseBox) caseBox.style.display = 'none'; }, delay == null ? 350 : delay); }
+  return { open: open, caseOpen: caseOpen, caseClose: caseClose };
+})();
+// アップロード進捗：var t = APU.start(file) → t.reader(FileReader)（読み込みの進み具合）→ t.send()（送信中）→ t.ok() / t.ng(文言)
+var APU = (function () {
+  var box = null;
+  function ensure() { if (!box) { box = document.createElement('div'); box.id = 'apuBox'; box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); } box.style.display = 'flex'; return box; }
+  function kb(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(n / 1024)) + 'KB'; }
+  function start(file, label) {
+    var b = ensure(), el = document.createElement('div'), size = (file && file.size) || 0, pct = 0, tm = 0;
+    el.className = 'apu-item'; el.setAttribute('role', 'status');
+    el.innerHTML = '<div class="apu-top"><span class="apu-name"></span><span class="apu-pct">0%</span></div><div class="apu-bar"><i></i></div><div class="apu-st">準備中</div>';
+    el.querySelector('.apu-name').textContent = (label ? label + '：' : '') + ((file && file.name) || 'ファイル') + (size ? '（' + kb(size) + '）' : '');
+    b.appendChild(el);
+    var bar = el.querySelector('.apu-bar i'), pc = el.querySelector('.apu-pct'), st = el.querySelector('.apu-st');
+    function set(p, t) { pct = Math.max(pct, Math.min(100, Math.round(p))); bar.style.width = pct + '%'; pc.textContent = pct + '%'; if (t) st.textContent = t; }
+    function close(ms) { setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); if (box && !box.children.length) box.style.display = 'none'; }, ms); }
+    var api = {
+      reader: function (rd) { set(2, 'ファイルを読み込み中'); try { rd.addEventListener('progress', function (e) { if (e.lengthComputable) set(e.loaded / e.total * 30, 'ファイルを読み込み中'); }); rd.addEventListener('load', function () { set(30, '読み込み完了'); }); } catch (e) {} return api; },
+      send: function () {   // 送信は進み具合が取れないため、大きさから見込んだ速さで 30%→95% まで進め、終わったら 100%
+        set(Math.max(pct, 30), '送信中（サーバーへ保存しています）');
+        var t0 = Date.now(), est = Math.max(1500, size / 350);   // 約350KB/秒の見込み
+        clearInterval(tm); tm = setInterval(function () { var r = (Date.now() - t0) / est; set(30 + 65 * (1 - Math.exp(-2.2 * r)), r > 1.6 ? '送信中（もう少しかかっています）' : null); }, 200);
+        return api;
+      },
+      ok: function (t) { clearInterval(tm); set(100, t || '完了しました'); el.classList.add('ok'); close(2500); return api; },
+      ng: function (t) {
+        clearInterval(tm); el.classList.add('ng'); st.textContent = t || 'アップロードできませんでした';
+        var x = document.createElement('button'); x.type = 'button'; x.className = 'apu-x'; x.textContent = '閉じる'; x.onclick = function () { close(0); }; el.querySelector('.apu-top').appendChild(x);
+        return api;
+      }
+    };
+    return api;
+  }
+  return { start: start };
+})();
+</script>
+<!-- /AP-WAIT -->
+<script>var APWB=APW.open(document.getElementById('apwBoot'),'TSCM 管理ボードを準備しています',['画面の部品を取得','マスタと設定を読み込み','画面を作成']).step(0);</script>
 <div class="top"><div class="h1">TSCM 管理ボード<span class="sub">TIMESHARINGシリーズ全会場向け・会場自由入力・標準オプション共通マスタ駆動</span>
 <span id="statusPill" class="pill" style="background:#f1f5f9;color:#475569;border:1px solid #cbd5e1">ステータス未設定</span>
 <button id="newCaseBtn" onclick="startNewCase()" class="pill" style="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;cursor:pointer;display:inline-flex;align-items:center;gap:4px;font:inherit" title="現在の内容を破棄して新規案件を開始">🆕 新規案件</button>
@@ -154,6 +250,7 @@ window.INITIAL_CASE_ID='<?!= initialCaseId ?>';
     if(ov)ov.parentNode.removeChild(ov);
   }
   function showLoadError(err){
+    try{if(document.getElementById('apwBoot')){APWB.fail('読み込めませんでした（'+String(err&&err.message||err).slice(0,80)+'）',function(){location.reload();});return;}}catch(e){}
     hideLoadingOverlay();
     document.body.insertAdjacentHTML('afterbegin','<div style="background:#dc2626;color:#fff;padding:16px;font-size:14px;position:fixed;top:0;left:0;right:0;z-index:99999">本体スクリプトの読込に失敗しました: '+err+'</div>');
   }
@@ -168,14 +265,17 @@ window.INITIAL_CASE_ID='<?!= initialCaseId ?>';
       var hearing=document.getElementById('hearing');
       if((hearing&&hearing.children.length>0)||tries>=150){
         clearInterval(iv);
-        hideLoadingOverlay();
+        try{APWB.done();}catch(e){}
+        setTimeout(hideLoadingOverlay,250);
       }
     },100);
   }
   function runScript(parts){
     var s=document.createElement('script');
     s.textContent=parts.join('');
+    try{APWB.step(1);}catch(e){}
     document.body.appendChild(s);
+    try{APWB.step(2);}catch(e){}
     waitForContentReady();
   }
   function fetchAllChunksParallel(total){
@@ -186,6 +286,7 @@ window.INITIAL_CASE_ID='<?!= initialCaseId ?>';
         google.script.run.withSuccessHandler(function(chunk){
           if(failed)return;
           parts[idx]=chunk;
+          try{APWB.sub((total-remaining+1)+'/'+total);}catch(e){}
           if(--remaining===0)runScript(parts);
         }).withFailureHandler(function(err){
           if(failed)return;
@@ -251,6 +352,19 @@ button:active,.chip:active,.toolbtn:active,.pill:active{transform:translateY(1px
 .sk-soft .sk-soft{background:#fff!important}
 .case-url-box{background:var(--ap-bg)!important;border:1px solid var(--ap-hair)!important;border-radius:12px!important}
 #nowLoadingOverlay{background:rgba(245,245,247,.92)!important;color:var(--ap-ink)!important}
+.pc-blue{--pc-bg:#e8f1fd;--pc-bd:#b9d4f4;--pc-tx:#0a4b8c}
+.pc-green{--pc-bg:#e6f5ea;--pc-bd:#b4dfc1;--pc-tx:#17603a}
+.pc-teal{--pc-bg:#e2f3f5;--pc-bd:#ace0e6;--pc-tx:#0c5a66}
+.pc-orange{--pc-bg:#fff1e2;--pc-bd:#f5cf9f;--pc-tx:#7f4300}
+.pc-rose{--pc-bg:#fde9ee;--pc-bd:#f4bccb;--pc-tx:#9a1d3d}
+.pc-yellow{--pc-bg:#fff7da;--pc-bd:#efdc94;--pc-tx:#6b5300}
+.pc-purple{--pc-bg:#f0ebfb;--pc-bd:#d2c4f1;--pc-tx:#51329a}
+.pc-pink{--pc-bg:#fbeaf5;--pc-bd:#efc0dd;--pc-tx:#82285e}
+.pc-red{--pc-bg:#fdeceb;--pc-bd:#f3c0bc;--pc-tx:#a3221b}
+.pc-gray{--pc-bg:#f2f2f5;--pc-bd:#d2d2d7;--pc-tx:#1d1d1f}
+button.pc,a.pc,.top button.pc,.top a.pc,.top #saveCaseBtn.pc,.toolbtn.pc,.sk-btn.pc,.sk-primary.pc,.sk-danger.pc,.q7 .b.pc{background:var(--pc-bg)!important;border:1px solid var(--pc-bd)!important;color:var(--pc-tx)!important;font-weight:600!important}
+button.pc:hover,a.pc:hover,.top button.pc:hover,.toolbtn.pc:hover,.sk-btn.pc:hover,.q7 .b.pc:hover{border-color:var(--pc-tx)!important;background:var(--pc-bg)!important;filter:saturate(1.25)}
+button.pc[disabled],.q7 .b.pc[disabled]{opacity:.5!important;cursor:not-allowed!important;filter:none}
 #nowLoadingOverlay .spin{border-color:var(--ap-hair)!important;border-top-color:var(--ap-blue)!important}
 .fee th{background:var(--ap-bg)!important;color:var(--ap-ink)!important}
 .fee th,.fee td{border-color:var(--ap-hair)!important}
@@ -412,10 +526,19 @@ body.skp-open #skp-shade{opacity:1;pointer-events:auto}
       if (n.textContent !== want) n.textContent = want;
     }
   }
+  // #226 ボタンは役割ごとにパステルの色で見分ける（保存＝青・追加＝緑・読み込み＝青緑・送る＝橙・確定＝ばら・確認＝黄・出力＝紫・AI＝桃・削除＝赤・その他＝灰）
+  var PC = [[/(削除|破棄|取り消|外す|キャンセル)/, 'red'], [/保存/, 'blue'], [/(AI|Gem)/i, 'pink'], [/(確定|反映（確定）)/, 'rose'], [/(送る|送信|発行)/, 'orange'], [/(新規|追加|^[＋+])/, 'green'],
+    [/(読み込|読込|開く|取込|ボードに反映|スプシに反映|取り込)/, 'teal'], [/(プレビュー|確認)/, 'yellow'], [/(出力|生成|コピー|URL|共有|報告|メール|フロー|リンク|印刷|PDF|ダウンロード|サマリー)/, 'purple']];
+  function pastel(b){
+    if (b.closest('.tabs') || b.closest('.stabs') || b.closest('.chip') || b.classList.contains('chip') || b.closest('.richbar') || b.closest('.seg') || b.closest('.sk-step') || b.closest('.apw-card') || b.closest('#apuBox') || b.closest('.avqty')) return;
+    var t = (b.textContent || '').replace(/s+/g, ''); if (t.length <= 1) return;
+    var k = 'gray'; for (var i = 0; i < PC.length; i++) if (PC[i][0].test(t)) { k = PC[i][1]; break; }
+    if (!b.classList.contains('pc')) b.classList.add('pc'); if (!b.classList.contains('pc-' + k)) b.classList.add('pc-' + k);
+  }
   function paint(root){
     var bs = root.querySelectorAll('button:not([data-sk]), a.pill:not([data-sk])');
     for (var i = 0; i < bs.length; i++) {
-      var b = bs[i]; b.setAttribute('data-sk', '1');
+      var b = bs[i]; b.setAttribute('data-sk', '1'); try { pastel(b); } catch (eP) {}
       if (b.closest('.tabs') || b.closest('.chip') || b.classList.contains('chip') || b.closest('.top') || b.closest('.richbar')) continue;
       var txt = (b.textContent || '').replace(/\s+/g, ''), bg = b.style.backgroundColor;
       if (b.classList.contains('toolbtn') || (bg && bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)' && !/^(none|transparent)$/.test(b.style.background))) {
