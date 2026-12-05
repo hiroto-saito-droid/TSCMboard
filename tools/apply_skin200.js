@@ -11,6 +11,8 @@ let logo = adm.slice(a + "  var LOGO = ".length, b + "PARTY &amp; EVENT SPACE</t
 logo = logo.replace(' xmlns="http://www.w3.org/2000/svg"', '').replace(/ap221afade/g, 'sk200fade').replace('class="ap-logo"', 'class="sk-logo"');
 const e = adm.match(/  var EMO = (\/.*\/gu);/);
 if (!e) throw new Error('絵文字の判定が見つからない');
+// #38 TSCMボードのロゴは TIME SHARING（tools/_ts_logo.webp を data URI で埋め込む。URL文字列は入れない）
+logo = "'<img class=\"sk-logo sk-logo-ts\" alt=\"TIME SHARING\" src=\"data:image/webp;base64," + fs.readFileSync(__dirname + '/_ts_logo.webp').toString('base64') + "\">'";
 let skin = fs.readFileSync(__dirname + '/_skin200.html', 'utf8').replace(/\r\n/g, '\n').trim();
 skin = skin.replace('__LOGO__', () => logo).replace('__EMO__', () => e[1]);
 if (/\/\*|http:\/\/|https:\/\//.test(skin)) throw new Error('「/*」やURL文字列が入っている（GASで行が消える）');
