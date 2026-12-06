@@ -352,7 +352,7 @@ function apiExtReport222(json) {
   } else if (kind === 'zenjitsu') {
     var snap = null; try { snap = JSON.parse(PropertiesService.getScriptProperties().getProperty('extwk222:' + extPk222_(P) + caseId + ':' + blockId) || 'null'); } catch (e) {}
     var dmt = /(\d{4})[\/\-年](\d{1,2})[\/\-月](\d{1,2})/.exec(F.日時.normalize ? F.日時.normalize('NFKC') : F.日時), dl = F.日時;
-    if (dmt) { var dd = new Date(Number(dmt[1]), Number(dmt[2]) - 1, Number(dmt[3])); dl = Number(dmt[2]) + '月' + Number(dmt[3]) + '日（' + '日月火水木金土'.charAt(dd.getDay()) + '）'; }
+    if (dmt) { var dd = new Date(Number(dmt[1]), Number(dmt[2]) - 1, Number(dmt[3])); dl = Number(dmt[2]) + '月' + Number(dmt[3]) + '日' + jp231WdText_(dd); }   // #231 祝日は（祝）
     var cust = F.顧客名.replace(/\s*様\s*$/, '');
     var head = ['お世話になっております。', 'あどばるの' + staff + 'です。', '', '明日の案件について、前日共有いたします。', '', '【対象案件】', dl + '／' + F.スペース + '／' + cust + '様', '', '【1週間前の共有からの変更】'];
     var tail = ['', '【ご利用確認書】', conf, ''];

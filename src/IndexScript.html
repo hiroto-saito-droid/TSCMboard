@@ -303,7 +303,7 @@ function restore(snap){
 function blockDateShort_(bl){
   const iso=bl.snap&&bl.snap.vals&&bl.snap.vals['利用日'];
   const m=iso&&/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  return m?((+m[2])+'/'+(+m[3])):'';
+  return m?((+m[2])+'/'+(+m[3])+jp231WdText_(iso,1)):'';
 }
 function renderVenueBar(){
   const b=activeBlock();
@@ -658,12 +658,81 @@ function buildOutput(includeHeader){
 }
 function doExport(){document.getElementById('outText').value=buildOutput();}
 const WEEKDAY_JP_=['日','月','火','水','木','金','土'];
+// #231 日本の祝日と曜日表示（ボード・予約システム・飲食カレンダー共通。サーバー(GAS)・画面のどちらでも動く素のJS）
+// 正本はこのファイル。各プロジェクトへは中身をそのまま写す（関数名は衝突しないよう jp231 で始める）。
+// 祝日：国民の祝日に関する法律（2020年以降の日付）。振替休日・国民の休日を含む。春分・秋分は天文計算の近似式（2099年まで有効）。
+function jp231Fixed_(y, m, d) {
+  var dt = new Date(y, m - 1, d), w = dt.getDay(), nth = Math.floor((d - 1) / 7) + 1;
+  var mmdd = m * 100 + d;
+  switch (mmdd) {
+    case 101: return '元日';
+    case 211: return '建国記念の日';
+    case 223: return '天皇誕生日';
+    case 429: return '昭和の日';
+    case 503: return '憲法記念日';
+    case 504: return 'みどりの日';
+    case 505: return 'こどもの日';
+    case 811: return '山の日';
+    case 1103: return '文化の日';
+    case 1123: return '勤労感謝の日';
+  }
+  if (m === 1 && w === 1 && nth === 2) return '成人の日';
+  if (m === 7 && w === 1 && nth === 3) return '海の日';
+  if (m === 9 && w === 1 && nth === 3) return '敬老の日';
+  if (m === 10 && w === 1 && nth === 2) return 'スポーツの日';
+  var k = y - 1980, q = Math.floor(k / 4);
+  if (m === 3 && d === Math.floor(20.8431 + 0.242194 * k - q)) return '春分の日';
+  if (m === 9 && d === Math.floor(23.2488 + 0.242194 * k - q)) return '秋分の日';
+  return '';
+}
+// 祝日名（祝日でなければ ''）。y, m, d は数値（m は 1〜12）
+function jp231Holiday_(y, m, d) {
+  var h = jp231Fixed_(y, m, d); if (h) return h;
+  var dt = new Date(y, m - 1, d), w = dt.getDay();
+  // 振替休日：日曜の祝日の後、最初の祝日でない日
+  if (w !== 0) {
+    var p = new Date(y, m - 1, d - 1);
+    while (jp231Fixed_(p.getFullYear(), p.getMonth() + 1, p.getDate())) {
+      if (p.getDay() === 0) return '振替休日';
+      p = new Date(p.getFullYear(), p.getMonth(), p.getDate() - 1);
+    }
+  }
+  // 国民の休日：前日と翌日が祝日の平日
+  if (w !== 0) {
+    var a = new Date(y, m - 1, d - 1), b = new Date(y, m - 1, d + 1);
+    if (jp231Fixed_(a.getFullYear(), a.getMonth() + 1, a.getDate()) && jp231Fixed_(b.getFullYear(), b.getMonth() + 1, b.getDate())) return '国民の休日';
+  }
+  return '';
+}
+// 曜日の1文字。祝日は「祝」
+function jp231Wd_(y, m, d) {
+  if (jp231Holiday_(y, m, d)) return '祝';
+  return '日月火水木金土'.charAt(new Date(y, m - 1, d).getDay());
+}
+// 文字列（2026-12-11 / 2026/12/11 / 2026年12月11日 など）から年月日を取り出す
+function jp231Ymd_(s) {
+  if (s instanceof Date) return isNaN(s) ? null : { y: s.getFullYear(), m: s.getMonth() + 1, d: s.getDate() };
+  var r = /(\d{4})\s*[\-\/年.]\s*(\d{1,2})\s*[\-\/月.]\s*(\d{1,2})/.exec(String(s || ''));
+  return r ? { y: +r[1], m: +r[2], d: +r[3] } : null;
+}
+// 表示用：2026/12/11（金）。full=false なら半角かっこ 2026/12/11(金)。読めない値はそのまま返す
+function jp231Fmt_(s, half) {
+  var t = jp231Ymd_(s); if (!t) return String(s == null ? '' : s);
+  var w = jp231Wd_(t.y, t.m, t.d);
+  return t.y + '/' + ('0' + t.m).slice(-2) + '/' + ('0' + t.d).slice(-2) + (half ? '(' + w + ')' : '（' + w + '）');
+}
+// 曜日部分だけ：（金）／(金)
+function jp231WdText_(s, half) {
+  var t = jp231Ymd_(s); if (!t) return '';
+  var w = jp231Wd_(t.y, t.m, t.d); return half ? '(' + w + ')' : '（' + w + '）';
+}
+function jp231WdD_(d){return jp231Wd_(d.getFullYear(),d.getMonth()+1,d.getDate());}
 function formatDateJp_(iso){
   if(!iso)return '';
   const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   if(!m)return iso;
   const d=new Date(+m[1],+m[2]-1,+m[3]);
-  return m[1]+'年'+(+m[2])+'月'+(+m[3])+'日（'+WEEKDAY_JP_[d.getDay()]+'）';
+  return m[1]+'年'+(+m[2])+'月'+(+m[3])+'日（'+jp231WdD_(d)+'）';
 }
 function payMethodText_(){
   const pre=document.getElementById('prePay'),add=document.getElementById('addPay');
@@ -905,12 +974,12 @@ function oneWeekBeforeBizDay_(dateStr){
   const dow=d.getDay();
   if(dow===0)d.setDate(d.getDate()-2);
   else if(dow===6)d.setDate(d.getDate()-1);
-  return (d.getMonth()+1)+'/'+d.getDate()+'('+WEEKDAY_JP_[d.getDay()]+')';
+  return (d.getMonth()+1)+'/'+d.getDate()+'('+jp231WdD_(d)+')';
 }
 // 「明日」の日付(ボードを開いた日の翌日)。メール返信期限の表示に使う。
 function tomorrowJp_(){
   const d=new Date();d.setDate(d.getDate()+1);
-  return (d.getMonth()+1)+'月'+d.getDate()+'日（'+WEEKDAY_JP_[d.getDay()]+'）';
+  return (d.getMonth()+1)+'月'+d.getDate()+'日（'+jp231WdD_(d)+'）';
 }
 // 予約フロー案内メール(顧客送付用)。①ヒアリングシートから分かる範囲(会社名・担当者・
 // 会場・日時・ケータリング内容)のみ自動反映し、金額欄・オプション一覧などボードの値と
@@ -1665,7 +1734,11 @@ function makeConfPdf(variant){
     .withFailureHandler(function(e){ if(box)box.textContent='PDF作成エラー: '+e; })
     .generateConfirmationPdf(JSON.stringify(d));
 }
-function renderAll(){renderVenueBar();renderHearing();renderLayout();renderConfirmation();}
+function renderAll(){renderVenueBar();renderHearing();renderLayout();renderConfirmation();try{jp231Tag_();}catch(e){}}
+// #231 日付入力欄の横に曜日（祝日は祝）。値の形式（yyyy-MM-dd）は変えない
+function jp231Tag_(root){(root||document).querySelectorAll('input[type=date]').forEach(function(el){var sp=el.nextElementSibling;if(!sp||!sp.classList||!sp.classList.contains('jp231wd')){sp=document.createElement('span');sp.className='jp231wd';sp.setAttribute('aria-live','polite');sp.style.cssText='margin-left:8px;font-size:14px;color:#1d1d1f;white-space:nowrap';el.insertAdjacentElement('afterend',sp);}var t=jp231WdText_(el.value);if(sp.textContent!==t)sp.textContent=t;});}
+document.addEventListener('change',function(e){if(e.target&&e.target.type==='date'){try{jp231Tag_();}catch(x){}}},true);
+document.addEventListener('input',function(e){if(e.target&&e.target.type==='date'){try{jp231Tag_();}catch(x){}}},true);
 // 利用確認書の「利用日」「利用時間」は①ヒアリングシートの値を常に正とする表示専用欄のため、
 // 利用確認書タブを開くたびに最新値へ同期する(成約サマリー等の編集内容は保持したいので
 // renderConfirmation()は呼ばずこの2項目だけ更新する)。
@@ -1756,7 +1829,7 @@ function vtc221Send_(btn){
 // TSCMの項目名で外注スプシへ送る内容を組む（会場名・住所は上部の会場バーの自由入力）
 function salesRepText_(){return String(q('営業担当')||'').trim();}
 function vtc221Payload_(){
-  const b=activeBlock(),d=q('利用日')||'',tr=parseTimeRangeStr_(q('利用時間')||''),m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d),wd=m?WEEKDAY_JP_[new Date(+m[1],+m[2]-1,+m[3]).getDay()]:'';
+  const b=activeBlock(),d=q('利用日')||'',tr=parseTimeRangeStr_(q('利用時間')||''),m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d),wd=m?jp231WdD_(new Date(+m[1],+m[2]-1,+m[3])):'';
   const num=v=>{const x=/(\d+)/.exec(String(v||'').normalize('NFKC'));return x?Number(x[1]):0;};
   const co=String(q('会社名')||'').trim(),pe=String(q('担当者')||'').trim();
   const people=num(q('来場人数')),mealN=num(q('お食事人数'))||(q('食事プラン')?people:0);
