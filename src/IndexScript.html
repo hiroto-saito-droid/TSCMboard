@@ -388,6 +388,26 @@ function addBlockCopy(){
   state.blocks.push(nb);state.active=nb.id;renderAll();
 }
 function removeBlock(id){if(state.blocks.length<=1)return;state.blocks=state.blocks.filter(b=>b.id!==id);if(state.active===id)state.active=state.blocks[0].id;renderAll();}
+// #40 ①ヒアリングシートの見出しを GPCM ボードと同じにする（data-cat＝データのキーは変えない）
+const SEC40_NAME_={'基本情報':'①基本内容','レイアウト':'②備品/使用エリア関係','設備':'②備品/使用エリア関係','運営側オプション':'③運営側OP利用内容','ケータリング':'④飲食利用内容','持込':'⑤★持込利用の場合'};
+function sec40Unify_(host){
+  const cat=k=>host.querySelector('.cat[data-cat="'+k+'"]');
+  const title=(c,t)=>{const sp=c&&c.querySelector(':scope>.head>span');if(sp)sp.textContent=t;};
+  const sub=t=>{const d=document.createElement('div');d.className='sec40-sub';d.textContent=t;return d;};
+  const merge=(a,b,ta,tb)=>{   // b の中身を a へ（小見出しつき）。b の見出しの件数は a に足す
+    if(!a||!b)return;const ab=a.querySelector(':scope>.body'),bb=b.querySelector(':scope>.body');if(!ab||!bb)return;
+    ab.insertBefore(sub(ta),ab.firstChild);bb.insertBefore(sub(tb),bb.firstChild);
+    const bc=b.querySelector(':scope>.head .count');
+    while(bb.firstChild)ab.appendChild(bb.firstChild);
+    if(bc&&bc.id){const ac=a.querySelector(':scope>.head .count');if(ac){bc.classList.add('sec40-cnt');ac.parentNode.insertBefore(bc,ac.nextSibling);}}
+    else{const ac=a.querySelector(':scope>.head .count'),na=(ac&&/(\d+)/.exec(ac.textContent)),nb=(bc&&/(\d+)/.exec(bc.textContent));if(ac&&na&&nb)ac.textContent='（'+(+na[1]+ +nb[1])+'項目）';}
+    b.parentNode.removeChild(b);
+  };
+  Object.keys(SEC40_NAME_).forEach(k=>title(cat(k),SEC40_NAME_[k]));
+  merge(cat('レイアウト'),cat('設備'),'レイアウト','設備');
+  const free=(document.getElementById('hearingFreeTbody')||{closest:()=>null}).closest('.cat');
+  if(free&&!free.getAttribute('data-cat'))merge(cat('運営側オプション'),free,'運営側オプション','会場固有オプション');
+}
 const RAKU_NOTE={'フル':'現場復帰・ゴミ回収あり','ライト':'現場復帰(15分程度)・ゴミ回収(1袋目安)','なし':''};
 // ①ヒアリングシートで「会場固有オプション」の下(一番下)にまとめて表示する区分。
 const BOTTOM_CATS_=['ケータリング','持込'];
@@ -399,16 +419,18 @@ function renderHearing(){
   const b=activeBlock();
   let html=`<div class="tools">
     <details id="tx217out"${TX217_.out?' open':''}><summary>📄 テキスト出力</summary>
-      <div><button class="toolbtn" onclick="doExport()">📝 テキスト出力を生成</button>
-      <button class="toolbtn sec" onclick="doExportTmpl('yoyakuflow')">📧 予約フロー</button>
-      <button class="toolbtn sec" onclick="doExportTmpl('houkoku')">📣 成約報告</button>
-      <button class="toolbtn sec" onclick="doExportTmpl('isshukan')">🗓️ 1週間前共有</button>
-      <button class="toolbtn sec" onclick="doExportTmpl('zenjitsu')">📌 前日共有</button>
-      <span id="ext222Btns" style="display:none"><button class="toolbtn sec" onclick="ext222Report_('houkoku',this)">外注(成約報告)</button><button class="toolbtn sec" onclick="ext222Report_('isshukan',this)">外注(1週間前確定)</button><button class="toolbtn sec" onclick="ext222Report_('zenjitsu',this)">外注(前日共有)</button></span>
-      <button class="toolbtn sec" onclick="outputCaseUrl()">🔗 URL発行</button>
-      <button class="toolbtn sec" onclick="copyOut()">コピー</button><span id="copyOutStatus" style="font-size:11px;margin-left:6px"></span></div>
+      <div class="tx242">
+      <div class="tx242-g" data-g="always"><span class="tx242-h">いつでも</span><button class="toolbtn pc pc-blue" data-pcfix="1" onclick="doExport()">本予約サマリーを生成</button>
+      <button class="toolbtn sec pc pc-blue" data-pcfix="1" onclick="doExportTmpl('yoyakuflow')">予約フロー</button>
+      <button class="toolbtn sec pc pc-blue" data-pcfix="1" onclick="outputCaseUrl()">URL発行</button></div>
+      <div class="tx242-g" data-g="hon" id="tx242Hon"><span class="tx242-h">本予約から</span><button class="toolbtn sec pc pc-green" data-pcfix="1" onclick="doExportTmpl('houkoku')">成約報告</button>
+      <button class="toolbtn sec pc pc-green" data-pcfix="1" onclick="doExportTmpl('isshukan')">最終確定</button>
+      <button class="toolbtn sec pc pc-green" data-pcfix="1" onclick="doExportTmpl('zenjitsu')">前日共有</button>
+      <span id="ext222Btns" style="display:none"><button class="toolbtn sec" onclick="ext222Report_('houkoku',this)">外注(成約報告)</button><button class="toolbtn sec" onclick="ext222Report_('isshukan',this)">外注(1週間前確定)</button><button class="toolbtn sec" onclick="ext222Report_('zenjitsu',this)">外注(前日共有)</button></span></div>
+      <div class="tx242-g" data-g="copy"><span class="tx242-h"></span><button class="toolbtn sec pc pc-gray" data-pcfix="1" onclick="copyOut()">コピー</button><span id="copyOutStatus" style="font-size:11px;margin-left:6px"></span></div>
+      </div>
       <div id="ext222Note" role="status" aria-live="polite" style="display:none;font-size:12px;margin:4px 0;line-height:1.6"></div>
-      <textarea id="outText" readonly placeholder="「テキスト出力を生成」を押すと表示されます"></textarea></details></div>
+      <textarea id="outText" readonly placeholder="「本予約サマリーを生成」などを押すと表示されます"></textarea></details></div>
   <div class="banner" id="cateringBanner"></div>`;
   if(!HEARING.length){
     html+='<div class="banner">ヒアリング項目マスタが未取得、または項目が0件です。「ヒアリング項目マスタ」スプレッドシートを確認してください。</div>';
@@ -458,6 +480,7 @@ function renderHearing(){
       <button type="button" class="toolbtn sec" onclick="addFreeFeeRowFromHearing()" style="margin-top:8px">＋ 品目を追加</button>
     </div></div>`+BOTTOM_CATS_.map(c=>tailByCat[c]||'').join('');
   host.innerHTML=html;
+  try{sec40Unify_(host);}catch(e){console.warn('sec40',e);}   // #40 GPCM と同じセクション構成
   host.querySelectorAll('[data-toggle]').forEach(h=>h.onclick=()=>h.closest('.cat').classList.toggle('collapsed'));
   host.querySelectorAll('select[data-item]').forEach(sel=>{
     const fl=sel.closest('.field');const ot=fl?fl.querySelector('.other-input'):null;
@@ -465,7 +488,8 @@ function renderHearing(){
   });
   const c=getEl('ケータリング区分'); if(c)c.addEventListener('change',applyCatering);
   const foodEl=getEl('飲食有無'); if(foodEl){foodEl.addEventListener('change',applyCatering);foodEl.addEventListener('change',()=>{try{vtc221Vis_();}catch(e){}});}
-  const stEl=getEl('ステータス'); if(stEl)stEl.addEventListener('change',updateStatusPill);
+  const stEl=getEl('ステータス'); if(stEl){stEl.addEventListener('change',updateStatusPill);stEl.addEventListener('change',tx40Vis_);}
+  try{tx40Vis_();}catch(e){}
   const rk=getEl('ラクラクパック'); if(rk)rk.addEventListener('change',()=>{const mm=rk.closest('.field').querySelector('.memo'); if(mm&&RAKU_NOTE[rk.value]!==undefined)mm.value=RAKU_NOTE[rk.value];});
   const ms=getEl('見積送付'); if(ms)ms.addEventListener('change',applyMitsumoriUrlVisibility_);
   // 利用日が変わったら、この会場/日程ブロックのチップ表示(日付付き)もその場で更新する。
@@ -837,22 +861,27 @@ function tmplHoukoku_(amountLine){
   const dateTime=formatDateJp_(q('利用日'))+(q('利用時間')||'〇〇：〇〇～〇〇：〇〇');
   const mealR=parseTimeRangeStr_(q('食事プラン（提供時間帯）'));
   const drinkR=parseTimeRangeStr_(q('ドリンクタイプ（提供時間帯）'));
-  return '※成約報告\n\nお疲れ様です。\n本件、成約となりました。\n\n'
-    +'〇顧客管理URL：'+(q('顧客管理URL')||'')+'\n'
-    +'〇予約管理URL：'+(q('予約管理URL')||'')+'\n'
-    +'〇予約管理番号：'+(q('予約管理番号')||'')+'\n'
-    +'〇見積書URL：'+mitsumoriLinkUrl_()+'\n'
+  return 'お疲れ様です。\n本件、成約となりました。\n\n'   // #40 GPCM と同じ並び
+    +'【予約情報】\n'
+    +'顧客管理URL：'+(q('顧客管理URL')||'')+'\n'
+    +'予約管理URL：'+(q('予約管理URL')||'')+'\n'
+    +'予約管理番号：'+(q('予約管理番号')||'')+'\n'
+    +'見積書URL：'+mitsumoriLinkUrl_()+'\n'
+    +'ボードURL：'+(currentCaseId?(WEBAPP_BASE_URL+'?case='+encodeURIComponent(currentCaseId)):'（未保存のため未発行・先に保存してください）')+'\n\n'
     +'〇スペース名：'+(b.venueName||'')+'\n'
     +'〇利用日時：'+dateTime+'\n'
     +(amountLine||'')
     +'〇お食事提供時間帯：'+serveTimeText_('食事プラン（提供時間帯）')+'\n'
     +'〇飲み放題提供時間帯： '+serveTimeText_('ドリンクタイプ（提供時間帯）')+'(LO:15分前)\n'
-    +'〇プラン\n・フード\n・飲み放題'+drinkExtNoteSuffix_()+'\n'
+    +'〇プラン\n・フード：'+(q('食事プラン')?(String(q('食事プラン')).indexOf('プラン')>-1?q('食事プラン'):q('食事プラン')+'プラン'):'未定')+'\n・飲み放題：'+((q('ドリンクタイプ')&&q('ドリンクタイプ')!=='なし')?q('ドリンクタイプ'):'未定')+drinkExtNoteSuffix_()+'\n'
+    +(q('レイアウト提案')?('〇レイアウト：'+layoutText_()+'\n'):'')
     +'〇人数：'+headcountLine_()+'\n'
+    +(String(q('用途')||'').trim()?('〇用途：'+String(q('用途')).trim()+'\n'):'')
+    +(q('スペース安心補償')?('〇スペース安心補償：'+q('スペース安心補償')+'\n'):'')
     +'〇【利用オプション】\n'+(tscmOptLines_().length?tscmOptLines_().join('\n'):'・なし')+'\n'
     +(tscmMochikomiLines_().length?(tscmMochikomiLines_().join('\n')+'\n'):'')
     +'〇決済方法（予定）：'+payMethodText_()+'\n'
-    +'〇最終確定日：〇月●日（〇）\n\n'
+    +'〇最終確定日：'+(oneWeekBeforeBizDay_(q('利用日'))||'〇月●日（〇）')+' 18:00\n\n'
     +'ご対応の程よろしくお願いいたします。';
 }
 function tmplIsshukan_(amountLine){
@@ -871,16 +900,18 @@ function tmplIsshukan_(amountLine){
   const shimbashi=/新橋/.test(b.venueName||'')?'\n\n※新橋のみ\n〇サイネージ表示名：なしor表示名':'';
   const mealR=parseTimeRangeStr_(q('食事プラン（提供時間帯）'));
   const drinkR=parseTimeRangeStr_(q('ドリンクタイプ（提供時間帯）'));
-  return '※1週間前共有\n\nお疲れ様です。\n1週間前の確定の共有内容です。\n以下ご確認をお願い致いたします。\n\n'
-    +'〇顧客管理URL：'+(q('顧客管理URL')||'')+'\n'
-    +'〇予約管理URL：'+(q('予約管理URL')||'')+'\n'
-    +'〇予約管理番号：'+(q('予約管理番号')||'')+'\n'
-    +'〇見積書URL：'+mitsumoriLinkUrl_()+'\n'
-    +'〇ボードURL：'+(currentCaseId?(WEBAPP_BASE_URL+'?case='+encodeURIComponent(currentCaseId)):'（未保存のため未発行・先に保存してください）')+'\n'
+  return 'お疲れ様です。\n1週間前の確定の共有内容です。\n以下ご確認をお願い致いたします。\n\n'   // #40 GPCM と同じ並び
+    +'【予約情報】\n'
+    +'顧客管理URL：'+(q('顧客管理URL')||'')+'\n'
+    +'予約管理URL：'+(q('予約管理URL')||'')+'\n'
+    +'予約管理番号：'+(q('予約管理番号')||'')+'\n'
+    +'見積書URL：'+mitsumoriLinkUrl_()+'\n'
+    +'ボードURL：'+(currentCaseId?(WEBAPP_BASE_URL+'?case='+encodeURIComponent(currentCaseId)):'（未保存のため未発行・先に保存してください）')+'\n\n'
     +'〇スペース名：'+(b.venueName||'')+'\n'
     +'〇利用日時：'+dateTime+'\n'
     +(amountLine||'')
     +'〇人数　： '+headcountLine_()+'\n'
+    +(String(q('用途')||'').trim()?('〇用途　： '+String(q('用途')).trim()+'\n'):'')
     +'〇 ケータリングお食事プラン：'+mealLine+'\n'
     +'〇ドリンクプラン：\n'+drinkLines+'\n'
     +'〇ドリンクオプション： 乾杯スパークリングワイン：∔550円(税込)/1名 あり or なし\n'
@@ -888,12 +919,13 @@ function tmplIsshukan_(amountLine){
     +'〇お食事提供時間帯：'+serveTimeText_('食事プラン（提供時間帯）')+'\n'
     +'〇飲み放題提供時間帯： '+serveTimeText_('ドリンクタイプ（提供時間帯）')+'(LO:15分前)\n'
     +'〇ファーストドリンク用意希望：  あり or なし  【ビール ●個・ハイボール ●個・ウーロン茶 ●個・ジンジャーエール ●個】\n'
-    +'〇レイアウト：デフォルト/立食/着席 \n※この時点でなるべくレイアウト図をもらって案件アプリにはる！\n'
+    +'〇レイアウト：'+(layoutText_()||'デフォルト/立食/着席 ※この時点でなるべくレイアウト図をもらって案件アプリにはる！')+'\n'
+    +(q('スペース安心補償')?('〇スペース安心補償：'+q('スペース安心補償')+'\n'):'')
     +'〇【利用オプション】\n'+(tscmOptLines_().length?tscmOptLines_().join('\n'):'・なし')+'\n'
     +(tscmMochikomiLines_().length?(tscmMochikomiLines_().join('\n')+'\n'):'')
     +'〇支払い方法：'+payMethodText_()+'\n'
-    +'〇飲食提供重要事項：'+(foodServiceNotes_()?('\n'+foodServiceNotes_()):'')+'\n'
-    +'〇会場貸出重要事項：'+(venueRentalNotes_()?('\n'+venueRentalNotes_()):'')
+    +(foodServiceNotes_()?('【飲食提供備考】\n'+foodServiceNotes_()+'\n'):'')   // #40 GPCM と同じ
+    +(venueRentalNotes_()?('【会場利用備考】\n'+venueRentalNotes_()):'')
     +shimbashi;
 }
 // レイアウト提案を「〇〇形式」の表記にする(GPCMボードのlayoutText_と同じ)。
@@ -1129,6 +1161,8 @@ function tmplYoyakuFlow_(){
     +'ご不明点がございましたらお気軽にご連絡くださいませ。\n'
     +'引き続きよろしくお願い申し上げます。';
 }
+// #40 「本予約から」の群は、ステータスの項目があれば本予約のときだけ出す（TSCM のマスタに項目が無いあいだは常に出す）
+function tx40Vis_(){const h=document.getElementById('tx242Hon');if(!h)return;const e=getEl('ステータス');h.style.display=(!e||String(e.value||'')==='本予約')?'':'none';}
 function doExportTmpl(kind){
   // 成約報告・1週間前共有は、連動用ジョブカンから「合計金額だけ」を読み取り、
   // 利用日時の下に金額行を入れる(成約報告=「〇現時点での金額」、1週間前=「〇確定金額」。#33)。

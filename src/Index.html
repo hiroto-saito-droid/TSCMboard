@@ -101,6 +101,8 @@ label.inl{display:flex;gap:6px;align-items:center;font-size:12px;color:#334155}
   .uploadbar{gap:6px}
   .vbar input[type=text]{width:100%;min-width:0}
 }
+.tx242{display:flex;flex-direction:column;gap:6px;margin-top:6px}.tx242-g{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.tx242-g .toolbtn{margin:0!important}.tx242-h{flex:0 0 100%;font-size:12px;color:var(--ap-mute,#6e6e73);font-weight:600;letter-spacing:.02em;margin-top:2px}@media (min-width:761px){.tx242-h{flex:0 0 96px;margin-top:0}}
+.sec40-sub{margin:14px 0 4px;padding:0 0 6px;border-bottom:1px solid var(--ap-hair,#e8e8ed);font-size:14px;font-weight:600;color:var(--ap-ink,#1d1d1f)}.sec40-sub:first-child{margin-top:6px}.cat>.head .sec40-cnt{margin-left:4px}.cat>.head .sec40-cnt::before{content:"会場固有"}
 </style></head><body>
 <div id="nowLoadingOverlay"><div id="apwBoot"></div></div>
 <!-- AP-WAIT (#227/#228 2026-12-06) 待ち時間の部品：段階表示（読み込み中）とアップロード進捗。ボード・TSCM・飲食カレンダー・本予約フォーム共通 -->
@@ -530,6 +532,7 @@ body.skp-open #skp-shade{opacity:1;pointer-events:auto}
   var PC = [[/(削除|破棄|取り消|外す|キャンセル)/, 'red'], [/保存/, 'blue'], [/(AI|Gem)/i, 'pink'], [/(確定|反映（確定）)/, 'rose'], [/(送る|送信|発行)/, 'orange'], [/(新規|追加|^[＋+])/, 'green'],
     [/(読み込|読込|開く|取込|ボードに反映|スプシに反映|取り込)/, 'teal'], [/(プレビュー|確認)/, 'yellow'], [/(出力|生成|コピー|URL|共有|報告|メール|フロー|リンク|印刷|PDF|ダウンロード|サマリー)/, 'purple']];
   function pastel(b){
+    if (b.getAttribute('data-pcfix')) return;   // #40
     if (b.closest('.tabs') || b.closest('.stabs') || b.closest('.chip') || b.classList.contains('chip') || b.closest('.richbar') || b.closest('.seg') || b.closest('.sk-step') || b.closest('.apw-card') || b.closest('#apuBox') || b.closest('.avqty')) return;
     var t = (b.textContent || '').replace(/s+/g, ''); if (t.length <= 1) return;
     var k = 'gray'; for (var i = 0; i < PC.length; i++) if (PC[i][0].test(t)) { k = PC[i][1]; break; }
