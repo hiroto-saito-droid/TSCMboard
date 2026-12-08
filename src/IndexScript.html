@@ -654,7 +654,7 @@ function venueRentalNotes_(){
 // includeHeader=false: ③利用確認書の「ご成約内容サマリー」用。お客様控にも使うため
 // 顧客管理URL・予約管理URL・予約管理番号・見積書URL(社内管理用の情報)は含めない。
 // ①ヒアリングシートの「テキスト出力」は従来通りincludeHeader=trueで含める。
-function buildOutput(includeHeader){
+function buildOutput(includeHeader){   // #48 本予約サマリー：GPCMボードの buildOutput と同じ並び・見出し（TSCMの項目で）
   if(includeHeader==null)includeHeader=true;
   const b=activeBlock();
   const L=[];
@@ -667,44 +667,57 @@ function buildOutput(includeHeader){
   }
   L.push('会場：'+(b.venueName||''));
   if(b.venueAddress)L.push('会場住所：'+b.venueAddress);
-  L.push('会社名：'+q('会社名'));
+  if(q('会社名'))L.push('会社名/団体名：'+q('会社名'));
   L.push('担当者：'+withSama(q('担当者')));
   const d=q('利用日'),tm=q('利用時間');
   L.push('ご予約日時：'+d+(tm?' '+tm:''));
-  const headcount=q('来場人数');
-  L.push('人数：'+(headcount?headcount+'名':''));
+  L.push('人数：'+withN(q('来場人数')||''));
+  if(String(q('用途')||'').trim())L.push('用途：'+String(q('用途')).trim());
   if(getEl('飲食有無'))L.push('飲食有無：'+foodText_());
-  L.push('用途：'+q('用途'));
-
-  const equipLines=[];
-  const proj=q('プロジェクター・スクリーン'); if(proj&&proj!=='なし')equipLines.push('・プロジェクター・スクリーン：'+proj);
-  const mic=q('マイク'); if(mic&&mic!=='無し')equipLines.push('・マイク：'+mic);
-  if(equipLines.length){L.push('');L.push('【設備】');equipLines.forEach(x=>L.push(x));}
-
-  const cateringKind=q('ケータリング区分');
-  if(cateringKind&&cateringKind!=='なし'){
+  if(q('レイアウト提案'))L.push('レイアウト：'+layoutText_());
+  L.push('事前レイアウト：'+(q('事前レイアウト')||'なし'));
+  rakuLines48_().forEach(x=>L.push(x));
+  const anshin=q('スペース安心補償');if(anshin&&anshin!=='なし')L.push('スペース安心補償：'+anshin);
+  const opt=tscmOptLines_();
+  L.push('');L.push('【利用オプション】');if(opt.length)opt.forEach(x=>L.push(x));else L.push('・なし');
+  const fv=q('飲食有無'),kbn=q('ケータリング区分');
+  const showCatering=fv?(isOwnFood41_(fv)||fv==='併用'):(kbn&&kbn!=='なし'&&kbn!=='持込');
+  if(showCatering){
     L.push('');L.push('【ケータリング詳細】');
-    L.push('ケータリング区分：'+cateringKind);
-    L.push('お食事人数：'+(q('お食事人数')||'')+'名'+(q('飲み放題のみ人数')?'　飲み放題のみ：'+q('飲み放題のみ人数')+'名':''));  // GPCMと揃える(#33)・#43 値があるときだけ
-    const meal=q('食事プラン'); if(meal)L.push('食事プラン：'+meal);
-    const mealTime=serveTimeText_('食事プラン（提供時間帯）'); if(mealTime)L.push('食事提供時間帯：'+mealTime);
-    const drink=q('ドリンクタイプ'); if(drink)L.push('ドリンクタイプ：'+drink);
-    {const _dxn=drinkExtensionNote_();if(_dxn)L.push(_dxn);}  // ※飲み放題延長あり:〇〇分 (#32)
-    const drinkTime=serveTimeText_('ドリンクタイプ（提供時間帯）'); if(drinkTime)L.push('飲み放題提供時間帯：'+drinkTime);
+    L.push('お食事プラン：'+(q('食事プラン')||''));
+    L.push('ドリンクプラン：'+(q('ドリンクタイプ')||''));
+    {const _dxn=drinkExtensionNote_();if(_dxn)L.push(_dxn);}   // ※飲み放題延長あり:〇〇分 (#32)
+    L.push('お食事人数：'+(q('お食事人数')||'')+'名'+(q('飲み放題のみ人数')?'　飲み放題のみ：'+q('飲み放題のみ人数')+'名':''));   // #33・#43
+    L.push('ケータリング時間：'+serveTimeText_('食事プラン（提供時間帯）'));
+    L.push('飲み放題時間：'+serveTimeText_('ドリンクタイプ（提供時間帯）'));
   }
-
-  const freeOn=ensureFreeFees_(b).filter(freeFeeOn_);
-  if(freeOn.length){
-    L.push('');L.push('【会場固有オプション】');
-    freeOn.forEach(o=>L.push('・'+(o.name||'(品目名未入力)')+'：あり'));
-  }
+  tscmMochikomiLines_().forEach(x=>L.push(x));
   const venueNotes=venueRentalNotes_();
-  if(venueNotes){L.push('');L.push('【会場貸出重要事項】');venueNotes.split('\n').forEach(x=>L.push(x));}
+  if(venueNotes){L.push('');notesHead48_(venueNotes,'【会場利用備考】').split('\n').forEach(x=>L.push(x));}
   const foodNotes=foodServiceNotes_();
-  if(foodNotes){L.push('');L.push('【飲食提供重要事項】');foodNotes.split('\n').forEach(x=>L.push(x));}
+  if(foodNotes){L.push('');notesHead48_(foodNotes,'【飲食提供備考】').split('\n').forEach(x=>L.push(x));}
   return L.join('\n');
 }
-function doExport(){document.getElementById('outText').value=buildOutput();}
+// #48 見出しが本文の先頭にすでにあれば重ねない（GPCM notesHead157_ と同じ）
+function notesHead48_(t,head){t=String(t||'').trim();if(!t)return '';if(t.indexOf(head)===0)return t;return head+'\n'+t.split('\n').filter(x=>x.trim()!==head).join('\n');}
+// #48 ラクラクパックの行（前日共有と同じ書き方：フル＝あり、ライト＝【片付込】）
+function rakuLines48_(){
+  const rk=q('ラクラクパック'),rkm=qmemo('ラクラクパック');
+  if(rk==='フル')return ['ラクラクパック：あり'+(rkm?'（'+rkm+'）':'')];
+  if(rk==='ライト')return ['ラクラクパック：なし','【片付込】ラクラクパック：あり'+(rkm?'（'+rkm+'）':'')];
+  return ['ラクラクパック：なし'];
+}
+// #48 本予約サマリー・最終確定・前日共有の末尾に「■前日共有リンク：」（GPCMボード #201/#218/#242 と同じ。未保存の案件は保存後に押し直す）
+function zenLink48_(t,btn){
+  const base=t.value.replace(/\s+$/,'');
+  const put=url=>{if(t.value.indexOf(base)!==0)return;t.value=base+'\n\n■前日共有リンク：'+url;};
+  if(!currentCaseId){put('（案件を保存してから、もう一度「'+btn+'」を押すと入ります）');return;}
+  put('発行中…');
+  google.script.run.withSuccessHandler(r=>{put(r&&r.ok?r.url:'（発行できませんでした。ボード側で再度お試しください）');})
+    .withFailureHandler(()=>{put('（発行できませんでした。ボード側で再度お試しください）');})
+    .apiIssueConfirmShareLink(currentCaseId,activeBlock().id);
+}
+function doExport(){const t=document.getElementById('outText');t.value=buildOutput();zenLink48_(t,'本予約サマリーを生成');}
 const WEEKDAY_JP_=['日','月','火','水','木','金','土'];
 // #231 日本の祝日と曜日表示（ボード・予約システム・飲食カレンダー共通。サーバー(GAS)・画面のどちらでも動く素のJS）
 // 正本はこのファイル。各プロジェクトへは中身をそのまま写す（関数名は衝突しないよう jp231 で始める）。
@@ -965,7 +978,7 @@ function layoutText_(){
   return v.indexOf('形式')>-1?v:(v+'形式');
 }
 // 前日共有。GPCMボードの「前日共有(テキスト)」と同じ文面・並びにそろえている
-// (TSCMには共有リンクの仕組みが無いため、テキスト版のみ)。GPCMにあって
+// (#48 末尾に前日共有リンク。#47 で共有リンクができた)。GPCMにあって
 // TSCMのヒアリング項目に無いもの(クローク・受付・バーカウンター等)は出さない。
 // 【利用オプション】には設備と、①で「あり」にした会場固有オプションを載せる。
 function tmplZenjitsu_(){
@@ -977,10 +990,7 @@ function tmplZenjitsu_(){
   const anshin=q('スペース安心補償');
   const b=activeBlock();
   const dateTime=formatDateJp_(q('利用日'))+(q('利用時間')||'〇〇：〇〇～〇〇：〇〇');
-  const optLines=[];
-  const proj=q('プロジェクター・スクリーン'); if(proj&&proj!=='なし'&&proj!=='無し')optLines.push('・プロジェクター・スクリーン：'+proj);
-  const mic=q('マイク'); if(mic&&mic!=='なし'&&mic!=='無し')optLines.push('・マイク：'+mic);
-  ensureFreeFees_(b).filter(freeFeeOn_).forEach(o=>optLines.push('・'+(o.name||'(品目名未入力)')+'：あり'));
+  const optLines=tscmOptLines_();   // #48 設備・お茶・水（#46）・会場固有オプション（本予約サマリー・成約報告と同じ）
   const kbn=q('ケータリング区分');
   let cateringBlock='';
   // 【ケータリング詳細】は飲食有無が自社/併用、【持込詳細】は持込/併用のとき出す(GPCMと同じ考え方)。
@@ -1194,7 +1204,7 @@ function doExportTmpl(kind){
   if(kind==='houkoku'||kind==='isshukan'){
     const t=document.getElementById('outText');
     const label=(kind==='houkoku')?'現時点での金額':'確定金額';
-    const build=(amountLine)=>{t.value=(kind==='houkoku'?tmplHoukoku_(amountLine):tmplIsshukan_(amountLine));};
+    const build=(amountLine)=>{t.value=(kind==='houkoku'?tmplHoukoku_(amountLine):tmplIsshukan_(amountLine));if(kind==='isshukan')zenLink48_(t,'最終確定');};   // #48
     const url=mitsumoriLinkUrl_();
     if(!url){build('');return;}
     t.value='見積書(ジョブカン)の金額を読み取り中…';
@@ -1208,6 +1218,7 @@ function doExportTmpl(kind){
   }
   const fn=kind==='yoyakuflow'?tmplYoyakuFlow_:tmplZenjitsu_;
   document.getElementById('outText').value=fn();
+  if(kind==='zenjitsu')zenLink48_(document.getElementById('outText'),'前日共有');   // #48
 }
 // LINE等の一部アプリはコピー元がLF(\n)のみだと改行のたびに空行が入って
 // 表示されることがあるため、クリップボードにはCRLF(\r\n)に正規化して渡す
@@ -1300,7 +1311,7 @@ function renderLayout(){
     <div style="font-size:11px;color:#94a3b8;margin-top:6px">「次回レイアウト作成」が「あり」の場合のみ、PDFに反映されます。</div></div>
   <div class="cfg"><h3>◆レイアウト図PDF作成</h3>
     <div style="font-size:12px;color:#94a3b8;margin-bottom:8px">アップロードしたレイアウト図だけを、利用確認書とは別に横向きPDFとして書き出します（画像1枚につき1ページ、メモ欄を隣に配置）。</div>
-    <button class="toolbtn" onclick="makeLayoutPdf()">📄 レイアウト図PDFを作成</button>
+    <button class="toolbtn" onclick="makeLayoutPdf()">レイアウト図PDFを作成</button>
     <div id="layoutPdfResult" style="font-size:12px;color:#94a3b8;margin-top:8px"></div></div>`;
 }
 function collectLayoutPdfPayload_(){
@@ -1310,16 +1321,21 @@ function collectLayoutPdfPayload_(){
     layoutDayImg:imgs.day?imgs.day.data:'',layoutDayMemo:memo.day||'',
     layoutNextImg:(nextOn&&imgs.next)?imgs.next.data:'',layoutNextMemo:nextOn?(memo.next||''):''};
 }
+// #49 PDFの中身を受け取り、元の名前で保存する（DriveのURLは使わない。GPCM #129/#130 と同じ）
+function ts49Save_(r,box){
+  if(!r||!r.b64){if(box){box.textContent='PDF作成エラー';box.style.color='#c62828';}return;}
+  const bin=atob(r.b64),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);
+  const url=URL.createObjectURL(new Blob([u],{type:r.mime||'application/pdf'})),name=r.fileName||'利用確認書.pdf';
+  if(box){box.textContent='作成しました：';box.style.color='';const a=document.createElement('a');a.href=url;a.download=name;a.style.color='#0066cc';a.textContent=name;box.appendChild(a);box.appendChild(document.createTextNode(' （保存しました。ダウンロードから開けます）'));}
+  const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+}
 function makeLayoutPdf(){
   const b=activeBlock();const imgs=b.layoutImgs||{};
   const box=document.getElementById('layoutPdfResult');
   if(!imgs.day&&!(b.layoutNextEnabled&&imgs.next)){if(box)box.textContent='レイアウト図が未アップロードです。先に画像を選択してください。';return;}
   const d=collectLayoutPdfPayload_();
   if(box)box.textContent='作成中…';
-  google.script.run.withSuccessHandler(function(r){
-      if(box)box.innerHTML='作成しました：<a href="'+r.fileUrl+'" target="_blank" style="color:#2563eb">'+esc(r.fileName)+'</a>';
-      window.open(r.fileUrl,'_blank');
-    })
+  google.script.run.withSuccessHandler(function(r){ts49Save_(r,box);})   // #49
     .withFailureHandler(function(e){ if(box)box.textContent='PDF作成エラー: '+e; })
     .generateLayoutPdf(JSON.stringify(d));
 }
@@ -1857,10 +1873,7 @@ function makeConfPdf(variant){
   const d=collectConfPayload_(variant);
   const box=document.getElementById('pdfResult');
   if(box)box.textContent='作成中…';
-  google.script.run.withSuccessHandler(function(r){
-      if(box)box.innerHTML='作成しました：<a href="'+r.fileUrl+'" target="_blank" style="color:#2563eb">'+esc(r.fileName)+'</a>';
-      window.open(r.fileUrl,'_blank');
-    })
+  google.script.run.withSuccessHandler(function(r){ts49Save_(r,box);})   // #49
     .withFailureHandler(function(e){ if(box)box.textContent='PDF作成エラー: '+e; })
     .generateConfirmationPdf(JSON.stringify(d));
 }
