@@ -663,6 +663,29 @@ function foodServiceNotes_(){
   if(m)L.push(m);
   return L.join('\n');
 }
+// #51 ③利用確認書タブで入れた【会場利用備考】【飲食提供共有事項】（日程ごと cf.venueNote51 / cf.foodNote51）。備考メモからは作らない
+function notes51_(){let cf={};try{const b=activeBlock();if(b)cf=ensureConf_(b);}catch(e){}return {v:String(cf.venueNote51||'').trim(),f:String(cf.foodNote51||'').trim()};}
+function notes51Html_(cf){
+  const ta=(id,lab,v,ph)=>'<label for="'+id+'" style="display:block;font-size:13px;font-weight:600;color:#1d1d1f;margin:10px 0 4px">'+lab+'</label>'
+    +'<textarea id="'+id+'" rows="3" style="width:100%;box-sizing:border-box;min-height:76px;font-size:14px;line-height:1.5;padding:8px 10px;border:1px solid #d2d2d7;border-radius:8px;color:#1d1d1f" placeholder="'+ph+'">'+esc(v||'')+'</textarea>';
+  return '<div class="cfg"><h3>【会場利用備考】【飲食提供共有事項】</h3>'
+    +'<div style="font-size:12px;color:#6e6e73">必要なときだけ入力してください。空欄のときは、利用確認書・ご成約内容サマリー・本予約サマリー・1週間前共有に出ません。</div>'
+    +ta('confVenueNote51','【会場利用備考】',cf.venueNote51,'会場の利用で現場に伝えること（例：搬入は裏導線から 10:00〜）')
+    +ta('confFoodNote51','【飲食提供共有事項】',cf.foodNote51,'飲食の提供で現場に伝えること（例：乾杯は18:15）')
+    +'<div id="notes51Msg" role="status" aria-live="polite" style="font-size:12px;color:#6e6e73;margin-top:6px;min-height:1em"></div></div>';
+}
+function notes51Bind_(){
+  const b=activeBlock();if(!b)return;const cf=ensureConf_(b);let tm=null;
+  const msg=t=>{const m=document.getElementById('notes51Msg');if(m)m.textContent=t;};
+  const sync=()=>{
+    const ss=document.getElementById('seiyakuSummary');
+    if(cf.summaryHtml==null||(cf.summaryAutoHtml!=null&&cf.summaryHtml===cf.summaryAutoHtml)){if(ss){refreshSeiyakuSummary_();cf.summaryHtml=ss.innerHTML;cf.summaryAutoHtml=cf.summaryHtml;}msg('ご成約内容サマリーにも反映しました。');}
+    else msg('ご成約内容サマリーを手で直しているため自動では入りません。入れるときは「テキスト出力を反映」を押してください。');
+  };
+  [['confVenueNote51','venueNote51'],['confFoodNote51','foodNote51']].forEach(([id,k])=>{const el=document.getElementById(id);if(!el)return;
+    el.oninput=()=>{cf[k]=el.value;clearTimeout(tm);tm=setTimeout(sync,400);};});
+}
+(function(){const r0=renderConfirmation;renderConfirmation=function(){const x=r0.apply(this,arguments);try{notes51Bind_();}catch(e){}return x;};})();
 function venueRentalNotes_(){
   const lines=[];
   HEARING.forEach(sec=>{if(sec.cat==='ケータリング')return;
@@ -715,10 +738,9 @@ function buildOutput(includeHeader){   // #48 本予約サマリー：GPCMボー
     L.push('飲み放題時間：'+serveTimeText_('ドリンクタイプ（提供時間帯）'));
   }
   tscmMochikomiLines_().forEach(x=>L.push(x));
-  const venueNotes=venueRentalNotes_();
-  if(venueNotes){L.push('');notesHead48_(venueNotes,'【会場利用備考】').split('\n').forEach(x=>L.push(x));}
-  const foodNotes=foodServiceNotes_();
-  if(foodNotes){L.push('');notesHead48_(foodNotes,'【飲食提供備考】').split('\n').forEach(x=>L.push(x));}
+  {const n51=notes51_();   // #51 ③利用確認書タブで入れたときだけ（備考メモ・セクションメモからは作らない）
+    if(n51.v){L.push('');L.push('【会場利用備考】');n51.v.split('\n').forEach(x=>L.push(x));}
+    if(n51.f){L.push('');L.push('【飲食提供共有事項】');n51.f.split('\n').forEach(x=>L.push(x));}}
   return L.join('\n');
 }
 // #48 見出しが本文の先頭にすでにあれば重ねない（GPCM notesHead157_ と同じ）
@@ -985,8 +1007,8 @@ function tmplIsshukan_(amountLine){
     +'〇【利用オプション】\n'+(tscmOptLines_().length?tscmOptLines_().join('\n'):'・なし')+'\n'
     +(tscmMochikomiLines_().length?(tscmMochikomiLines_().join('\n')+'\n'):'')
     +'〇支払い方法：'+payMethodText_()+'\n'
-    +(foodServiceNotes_()?('【飲食提供備考】\n'+foodServiceNotes_()+'\n'):'')   // #40 GPCM と同じ
-    +(venueRentalNotes_()?('【会場利用備考】\n'+venueRentalNotes_()):'')
+    +(notes51_().f?('【飲食提供共有事項】\n'+notes51_().f+'\n'):'')   // #51 ③利用確認書タブで入れたときだけ
+    +(notes51_().v?('【会場利用備考】\n'+notes51_().v+'\n'):'')
     +shimbashi;
 }
 // レイアウト提案を「〇〇形式」の表記にする(GPCMボードのlayoutText_と同じ)。
@@ -1479,7 +1501,7 @@ function syncRichEdit_(el){
   if(el.id==='seiyakuSummary')cf.summaryHtml=el.innerHTML;
   else if(el.id==='staffShareEdit')cf.staffHtml=el.innerHTML;
 }
-function refreshSeiyakuSummary_(){const el=document.getElementById('seiyakuSummary');if(!el)return;el.textContent=buildOutput(false);syncRichEdit_(el);}
+function refreshSeiyakuSummary_(){const el=document.getElementById('seiyakuSummary');if(!el)return;el.textContent=buildOutput(false);syncRichEdit_(el);try{ensureConf_(activeBlock()).summaryAutoHtml=el.innerHTML;}catch(e){}}   // #51
 function toNum_(v){const n=Number(v);return isNaN(n)?0:n;}
 // #46 お茶・水のケース発注：①のケース数 → 料金表（共通オプション）の数量
 const TEA46_=[['TEA24','ペットボトル飲料（お茶）'],['WATER24','ペットボトル飲料（水）']];
@@ -1609,6 +1631,7 @@ function renderConfirmation(){
   <div class="cfg"><h3>◆立会スタッフ共有事項（スタッフ用のみ・編集可／共有事項テンプレ／太字・文字色を選択して変更可）</h3>
     <div class="richbar">${richToolbarHtml()}</div>
     <div id="staffShareEdit" class="richedit" contenteditable="true" style="min-height:200px">${cf.staffHtml!=null?sanitizeRichHtmlClient_(cf.staffHtml):esc(STAFF_TEMPLATE)}</div></div>
+  ${notes51Html_(cf)}
   <div class="cfg"><h3>◆追加料金</h3><div style="font-size:11px;color:#94a3b8;margin-bottom:6px">単価は品目ごとに【税別/税込】表記（共通オプション・料金マスタ準拠、この案件限定で品目・単価を編集・追加・削除できます）。①ヒアリングシートの「会場固有オプション」で「あり」にした項目もここに表示されます。数量・税抜合計は当日記入。当日追加分合計・維持管理費・消費税・合計金額は当日実際の数量確定後に手計算・記入するため空欄で出力されます。</div>
     <label class="inl" style="margin-bottom:6px">維持管理費 <select id="mgmtFeeSel"><option value="あり" ${cf.mgmtFee==='あり'?'selected':''}>あり</option><option value="なし" ${cf.mgmtFee==='なし'?'selected':''}>なし</option></select></label>
     <table class="fee"><thead><tr><th>品目</th><th>単価</th><th>数量</th><th>税抜合計</th><th></th></tr></thead><tbody id="feeTbody">${(stdRows+freeRows)||'<tr><td colspan="5" style="text-align:center;color:#64748b">品目がありません</td></tr>'}</tbody><tfoot>
@@ -1672,7 +1695,7 @@ function renderConfirmation(){
   updatePayNote();
   const ss=document.getElementById('seiyakuSummary');
   if(ss){
-    if(cf.summaryHtml==null){ss.textContent=buildOutput(false);cf.summaryHtml=ss.innerHTML;}
+    if(cf.summaryHtml==null){ss.textContent=buildOutput(false);cf.summaryHtml=ss.innerHTML;cf.summaryAutoHtml=cf.summaryHtml;}   // #51
     ss.oninput=()=>syncRichEdit_(ss);
   }
   const stfEl=document.getElementById('staffShareEdit'); if(stfEl)stfEl.oninput=()=>syncRichEdit_(stfEl);
