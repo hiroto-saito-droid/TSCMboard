@@ -49,13 +49,12 @@ function startNewCase(){
 // 欠けたまま保存されるのを避けるため)。予約管理番号は任意項目のため対象外。
 const META_OPTIONAL_ITEMS_=['予約管理URL','予約管理番号','見積書URL','ステータス'];   // #41 ステータスは任意（古い案件も保存できるように）
 function metaMissingFields_(){
-  const sec=HEARING.find(s=>s.cat==='META');
-  if(!sec)return [];
-  return sec.items.filter(it=>META_OPTIONAL_ITEMS_.indexOf(it.item)===-1&&!q(it.item)).map(it=>it.item);
+  const out=[];HEARING.forEach(sec=>sec.items.forEach(it=>{if(isRequired42_(sec.cat,it.item)&&!q(it.item))out.push(it.item);}));   // #42 METAと①基本内容の必須
+  return out;
 }
 function saveCurrentCase(){
   const missing=metaMissingFields_();
-  if(missing.length){alert('①ヒアリングシートのMETA区分が未入力のため保存できません。\n未入力項目: '+missing.join('、'));return;}
+  if(missing.length){alert('①ヒアリングシートのMETA・①基本内容の必須項目が未入力のため保存できません。\n未入力項目: '+missing.join('、'));return;}
   snapshot();
   const b=activeBlock();
   const payload={caseId:currentCaseId,venueName:b.venueName||'',venueAddress:b.venueAddress||'',company:q('会社名'),client:q('担当者'),blocks:blocksForSave_()};
@@ -157,7 +156,7 @@ function outputCaseUrl(){
   };
   if(currentCaseId){emit();return;}
   const missing=metaMissingFields_();
-  if(missing.length){alert('①ヒアリングシートのMETA区分が未入力のため保存できません。\n未入力項目: '+missing.join('、'));return;}
+  if(missing.length){alert('①ヒアリングシートのMETA・①基本内容の必須項目が未入力のため保存できません。\n未入力項目: '+missing.join('、'));return;}
   snapshot();
   const b=activeBlock();
   const payload={caseId:null,venueName:b.venueName||'',venueAddress:b.venueAddress||'',company:q('会社名'),client:q('担当者'),blocks:blocksForSave_()};
@@ -442,7 +441,7 @@ function renderHearing(){
       const rowcls='row'+(it.catering?' catering-detail':'');
       const memo=(it.memo||'').split('\n')[0];
       const suffix=SUFFIX_LABEL[it.item]?`<span style="font-weight:700;color:#334155">${SUFFIX_LABEL[it.item]}</span>`:'';
-      const required=sec.cat==='META'&&META_OPTIONAL_ITEMS_.indexOf(it.item)===-1;
+      const required=isRequired42_(sec.cat,it.item);   // #42
       const reqMark=required?'<span style="color:#dc2626;font-weight:800" title="入力必須">＊</span>':'';
       let extra='';
       if(it.item==='食事プラン（提供時間帯）'||it.item==='ドリンクタイプ（提供時間帯）'){
@@ -464,7 +463,7 @@ function renderHearing(){
     }).join('');
     // METAカテゴリ(顧客情報)には、上部の会場バーで入力した会場名を常に表示し、
     // どの案件の顧客情報かを一目で分かるようにする(vbarのinputと連動、syncMetaVenueLine_参照)。
-    const metaVenueRow=(sec.cat==='META')?`<div class="row" style="border-bottom:1.5px solid #e2e8f0"><div class="lbl">会場（①上部の会場バーから入力）</div>
+    const metaVenueRow=(sec.cat==='基本情報')?`<div class="row" style="border-bottom:1.5px solid #e2e8f0"><div class="lbl">会場（①上部の会場バーから入力）</div>
       <div class="field"><div class="ctl" style="font-weight:800;color:#1e293b" id="metaVenueLine">${esc(b.venueName||'(会場未入力)')}</div></div></div>`:'';
     const secHtml=`<div class="cat" data-cat="${esc(sec.cat)}"><div class="head" style="background:${catColor(secIdx)}" data-toggle>
       <span>${esc(sec.cat)}</span><span class="count">（${sec.items.length}項目）</span><span class="chev">▾</span></div>
@@ -572,6 +571,17 @@ function ensureStatusItem41_(){
   let idx=sec.items.findIndex(i=>i.item==='予約サイト');idx=idx>-1?idx+1:sec.items.length;
   sec.items.splice(idx,0,{item:'ステータス',type:'select',options:STATUS41_.slice(),value:'',memo:''});
 }
+// #42 GPCMボードと同じく、METAは管理用の6項目だけ。会社名・担当者は①基本内容の先頭、見積送付・見積書URLは①基本内容の末尾へ
+const META42_=['顧客管理URL','予約管理URL','予約管理番号','予約サイト','営業担当','ステータス'];
+const REQ42_=['会社名','担当者','見積送付'];   // METAから移した必須項目（必須のまま）
+function metaSplit42_(){
+  const meta=HEARING.find(s=>s.cat==='META'),base=HEARING.find(s=>s.cat==='基本情報');if(!meta||!base)return;
+  const keep=[],move=[];meta.items.forEach(it=>(META42_.indexOf(it.item)>-1?keep:move).push(it));
+  keep.sort((a,b)=>META42_.indexOf(a.item)-META42_.indexOf(b.item));meta.items=keep;
+  const head=move.filter(it=>it.item==='会社名'||it.item==='担当者'),tail=move.filter(it=>!(it.item==='会社名'||it.item==='担当者'));
+  base.items=head.concat(base.items,tail);
+}
+function isRequired42_(cat,item){return (cat==='META'&&META_OPTIONAL_ITEMS_.indexOf(item)===-1)||REQ42_.indexOf(item)>-1;}
 function isOwnFood41_(v){return v==='自社'||/^自:/.test(v||'');}
 // 「お食事人数」「飲み放題のみ人数」(#33、GPCMと揃える)。マスタに行が無い場合は
 // コード側で「来場人数」の直後に差し込む(来場人数→お食事人数→飲み放題のみ人数の順)。
@@ -671,7 +681,7 @@ function buildOutput(includeHeader){
   if(cateringKind&&cateringKind!=='なし'){
     L.push('');L.push('【ケータリング詳細】');
     L.push('ケータリング区分：'+cateringKind);
-    L.push('お食事人数：'+(q('お食事人数')||'')+'名　飲み放題のみ：'+(q('飲み放題のみ人数')||'')+'名');  // GPCMと揃える(#33)
+    L.push('お食事人数：'+(q('お食事人数')||'')+'名'+(q('飲み放題のみ人数')?'　飲み放題のみ：'+q('飲み放題のみ人数')+'名':''));  // GPCMと揃える(#33)・#43 値があるときだけ
     const meal=q('食事プラン'); if(meal)L.push('食事プラン：'+meal);
     const mealTime=serveTimeText_('食事プラン（提供時間帯）'); if(mealTime)L.push('食事提供時間帯：'+mealTime);
     const drink=q('ドリンクタイプ'); if(drink)L.push('ドリンクタイプ：'+drink);
@@ -1812,7 +1822,7 @@ function loadAllMasters_(cb){
     .withFailureHandler(function(err){console.warn('共通オプション取得失敗',err);STANDARD_OPTIONS=[];done();}).apiGetStandardOptions();
   google.script.run.withSuccessHandler(function(j){try{FAVORITE_VENUES=JSON.parse(j)||[];}catch(e){FAVORITE_VENUES=[];}done();})
     .withFailureHandler(function(err){console.warn('よく使う会場取得失敗',err);FAVORITE_VENUES=[];done();}).apiGetFavoriteVenues();
-  google.script.run.withSuccessHandler(function(j){try{HEARING=JSON.parse(j)||[];}catch(e){HEARING=[];}ensureMitsumoriUrlItem_();ensureFoodItem_();ensureStatusItem41_();ensureHeadcountItems_();done();})
+  google.script.run.withSuccessHandler(function(j){try{HEARING=JSON.parse(j)||[];}catch(e){HEARING=[];}ensureMitsumoriUrlItem_();ensureFoodItem_();ensureStatusItem41_();ensureHeadcountItems_();metaSplit42_();done();})
     .withFailureHandler(function(err){console.warn('ヒアリング項目マスタ取得失敗',err);HEARING=[];done();}).apiGetFormSchema();
   google.script.run.withSuccessHandler(function(j){try{STAFF_TEMPLATE=(JSON.parse(j)||{}).body||'';}catch(e){STAFF_TEMPLATE='';}done();})
     .withFailureHandler(function(err){console.warn('共有事項テンプレ取得失敗',err);STAFF_TEMPLATE='';done();}).apiGetStaffTemplate();
