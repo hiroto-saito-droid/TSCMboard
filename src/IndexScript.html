@@ -266,6 +266,10 @@ function writeCtl(el,v){
   if(el.tagName==='SELECT'){
     const legacy=LEGACY_SELECT_VALUES_[el.getAttribute('data-item')];
     if(legacy&&legacy[v]&&![...el.options].some(o=>o.value===v))v=legacy[v];
+    if(el.getAttribute('data-item')==='営業担当'&&String(v||'').trim()&&!/^その他（.*）$/.test(String(v))&&![...el.options].some(o=>o.value===v)){   // #45 選択肢に無い名前
+      const k=String(v).normalize('NFKC').replace(/\s+/g,''),hit=[...el.options].find(o=>o.value&&o.value.normalize('NFKC').replace(/\s+/g,'')===k);
+      v=hit?hit.value:'その他（'+String(v).trim()+'）';
+    }
     const m=/^その他（(.*)）$/.exec(String(v));
     const fl=el.closest('.field');const ot=fl?fl.querySelector('.other-input'):null;
     if(m){el.value='その他';if(ot){ot.value=m[1];ot.style.display='inline-block';}}
@@ -1065,7 +1069,7 @@ function tmplYoyakuFlow_(){
   return (q('会社名')||'')+'\n'
     +(q('担当者')||'')+'様\n\n'
     +'お世話になっております。\n'
-    +venueName+'を運営しております、株式会社あどばるの'+(q('営業担当')||'')+'でございます。\n\n'
+    +venueName+'を運営しております、株式会社あどばるの'+(salesRepText_()||'')+'でございます。\n\n'   // #45
     +'この度はご予約確定のご連絡をいただき、誠にありがとうございます。\n'
     +'今後の流れにつきまして、下記の通りご案内いたします。\n\n'
     +'恐れ入りますが、【１】【２】【３】を【明日'+tomorrowJp_()+'15:00まで】に本メールへご返信・ご登録くださいませ。\n'
@@ -1548,7 +1552,7 @@ function renderConfirmation(){
   document.getElementById('confirmation').innerHTML=`
   <div class="banner">利用確認書（会場：<b>${esc(b.venueName||'(会場未入力)')}</b>${b.venueAddress?'　'+esc(b.venueAddress):''}）。</div>
   <div class="cfg"><h3>ヘッダ・ご利用内容</h3><div class="grid2">
-    <label class="inl">立会担当 <input id="confAttendant" type="text" value="${esc(cf.attendant)}" style="flex:1;min-width:200px"></label><label class="inl">営業担当（①ヒアリングシートから自動反映） <input id="confSalesRep" type="text" value="${esc(q('営業担当')||'')}" readonly style="flex:1;min-width:200px;background:#f1f5f9;color:#64748b;cursor:not-allowed"></label>
+    <label class="inl">立会担当 <input id="confAttendant" type="text" value="${esc(cf.attendant)}" style="flex:1;min-width:200px"></label><label class="inl">営業担当（①ヒアリングシートから自動反映） <input id="confSalesRep" type="text" value="${esc(salesWithTel165_(salesRepText_()))}" readonly style="flex:1;min-width:200px;background:#f1f5f9;color:#64748b;cursor:not-allowed"></label>
     <label class="inl">利用日（①ヒアリングシートから自動反映） <input id="confUseDate" type="text" value="${esc(q('利用日')||'')}" readonly style="background:#f1f5f9;color:#64748b;cursor:not-allowed"></label><label class="inl">利用時間（①ヒアリングシートから自動反映） <input id="confUseTime" type="text" value="${esc(q('利用時間')||'')}" readonly style="background:#f1f5f9;color:#64748b;cursor:not-allowed"></label></div></div>
   <div class="cfg"><h3>ご成約内容サマリー（テキスト出力を反映・編集可／太字・文字色を選択して変更可）</h3>
     <div class="richbar">${richToolbarHtml()}
@@ -1759,7 +1763,7 @@ function collectConfPayload_(variant){
   const cf=ensureConf_(b);
   const signSummary=variant==='sign'?esc(extractSummarySections_(['設備','ケータリング詳細','会場固有オプション'])):'';
   return {variant:variant,venueName:b.venueName||'',venueAddress:b.venueAddress||'',
-    salesRep:q('営業担当'),attendant:cf.attendant,
+    salesRep:salesWithTel165_(salesRepText_()),attendant:cf.attendant,   // #45 GPCMと同じく社用携帯つき
     company:q('会社名'),client:q('担当者'),site:q('予約サイト'),
     useDate:q('利用日'),useTime:q('利用時間'),headcount:withN(q('来場人数')),
     summaryHtml:variant==='sign'?signSummary:document.getElementById('seiyakuSummary').innerHTML,
@@ -1881,14 +1885,18 @@ function vtc221Send_(btn){
   }).withFailureHandler(e=>{btn.disabled=false;btn.textContent=lb;say('反映できませんでした：'+(e&&e.message||e),true);}).apiVtcSync221(JSON.stringify(vtc221Payload_()));
 }
 // TSCMの項目名で外注スプシへ送る内容を組む（会場名・住所は上部の会場バーの自由入力）
-function salesRepText_(){return String(q('営業担当')||'').trim();}
+// #45 営業担当（GPCMボードと同じ）：「その他（名前）」は名前だけにする
+function salesRepText_(){const v=String(q('営業担当')||'').trim(),m=/^その他（(.*)）$/.exec(v);return m?m[1].trim():(v==='その他'?'':v);}
+// #45 営業担当の社用携帯（GPCMボード #165 と同じ。「齋藤」だけは齋藤(洸)、「齊藤」だけは齊藤(由)）
+var SALES_TEL165_ = {'森山':'070-3194-6530','安達':'080-4800-1474','佐々木':'070-1641-3268','新井':'080-7037-8315','齋藤(洸)':'080-7037-9283','齋藤洸翔':'080-7037-9283','齋藤':'080-7037-9283','清水':'070-1597-5297','関口':'070-6578-3004','竹内':'070-3364-3590','森田':'080-7037-8253','山本':'090-8476-9077','松本':'080-7037-9516','齊藤(由)':'080-7037-9165','齊藤由也':'080-7037-9165','齊藤':'080-7037-9165'};
+function salesWithTel165_(n) { n = String(n || '').trim(); if (!n) return ''; if (/\d{2,4}-\d{2,4}-\d{3,4}/.test(n)) return n; var k = n.normalize('NFKC').replace(/\s+/g, ''); var t = SALES_TEL165_[k] || ''; return t ? n + '（' + t + '）' : n; }
 function vtc221Payload_(){
   const b=activeBlock(),d=q('利用日')||'',tr=parseTimeRangeStr_(q('利用時間')||''),m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d),wd=m?jp231WdD_(new Date(+m[1],+m[2]-1,+m[3])):'';
   const num=v=>{const x=/(\d+)/.exec(String(v||'').normalize('NFKC'));return x?Number(x[1]):0;};
   const co=String(q('会社名')||'').trim(),pe=String(q('担当者')||'').trim();
   const people=num(q('来場人数')),mealN=num(q('お食事人数'))||(q('食事プラン')?people:0);
   return {caseId:currentCaseId||'',blockId:b.id||'',inshoku:q('飲食有無'),date:d,dateText:d?(d.replace(/-/g,'/')+'('+wd+')'+(tr?tr.start+'～'+tr.end:'')):'',
-    sales:salesRepText_(),status:q('ステータス'),venueId:'',venueName:String(b.venueName||'').trim(),address:String(b.venueAddress||'').trim(),
+    sales:salesWithTel165_(salesRepText_()),status:q('ステータス'),venueId:'',venueName:String(b.venueName||'').trim(),address:String(b.venueAddress||'').trim(),
     customer:(co?co+(pe?'　':''):'')+(pe?withSama(pe):''),serve:q('ドリンクタイプ（提供時間帯）')||q('食事プラン（提供時間帯）')||'',
     mealPlan:q('食事プラン'),mealOther:'',mealExtras:[],mealN:mealN,drinkOnlyN:num(q('飲み放題のみ人数')),people:people,
     drinkPlan:q('ドリンクタイプ'),extMin:num(q('飲み放題延長分数')),kampai:[],extraNote:''};
