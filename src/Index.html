@@ -1084,4 +1084,100 @@ body.skp-open #skp-shade{opacity:1;pointer-events:auto}
 </script>
 <!-- m230:end -->
 <!-- skin200:end -->
+<!-- g249:start  操作ガイド（動画・PDF）。ドライブの共有リンクは使わず、サーバーが中身を渡す（お客様フォーム #241 と同じ仕組み） -->
+<style>
+#gd249{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;border:1px solid #0066cc;border-radius:999px;background:#fff;color:#0066cc;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;line-height:1}
+#gd249:hover{background:#f0f6fd}
+#gd249:focus-visible,#dg249 button:focus-visible{outline:2px solid #0066cc;outline-offset:2px}
+#gd249w{position:absolute;right:128px;bottom:6px}@media (max-width:760px){#gd249w{position:static;margin:8px 12px 0}}
+#dg249{width:min(820px,calc(100% - 24px));max-height:calc(100% - 24px);padding:0;border-radius:18px;color:#1d1d1f;background:#fff;border:1px solid #d2d2d7}
+#dg249::backdrop{background:rgba(0,0,0,.45)}
+#dg249 .hd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid #e5e5ea}
+#dg249 h2{margin:0;font-size:19px;font-weight:600;color:#1d1d1f;letter-spacing:0}
+#dg249 [hidden]{display:none!important}
+#dg249 .bd{padding:18px 20px 22px;overflow:auto}
+#dg249 p{margin:0 0 12px;font-size:14px;line-height:1.7;color:#424245}
+#dg249 .vbox{position:relative;aspect-ratio:16/9;border-radius:12px;background:#f5f5f7;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;overflow:hidden;margin:0 0 14px}
+#dg249 video{width:100%;height:100%;display:block;background:#000}
+#dg249 .pg{width:min(320px,80%);height:6px;border-radius:3px;background:#e5e5ea;overflow:hidden}
+#dg249 .pg i{display:block;height:100%;width:0;background:#0066cc;transition:width .3s}
+#dg249 .st{font-size:13px;color:#6e6e73;min-height:1.4em;text-align:center;margin:0 0 10px}
+#dg249 .st.err{color:#b3261e}
+#dg249 .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#dg249 .pill{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:999px;font-size:15px;font-weight:600;cursor:pointer;border:1px solid #0066cc;font-family:inherit}
+#dg249 .pill.pri{background:#0066cc;color:#fff}
+#dg249 .pill.sec{background:#fff;color:#0066cc}
+#dg249 .pill[disabled]{opacity:.5;cursor:default}
+#dg249 .x{min-width:44px;min-height:44px;border:1px solid #d2d2d7;border-radius:999px;background:#fff;color:#1d1d1f;font-size:14px;cursor:pointer;padding:0 14px;font-family:inherit}
+@media (prefers-reduced-motion: reduce){#dg249 .pg i{transition:none}}
+@media print{#gd249w,#dg249{display:none!important}}
+</style>
+<script>
+(function(){
+  if (window.__g249) return; window.__g249 = 1;
+  var TITLE = 'TSCMボード 操作ガイド';
+  function call(kind, i, ok, ng){
+    google.script.run.withFailureHandler(function(){ ng(''); }).withSuccessHandler(function(r){
+      if (!r || r.ok !== true || !r.data) return ng(r && r.msg ? String(r.msg) : '');
+      ok(r);
+    }).apiGuide249(kind, i);
+  }
+  function bytes(b64){ var bin = atob(b64), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return u8; }
+  var dg, vb, pl, pg, bar, st, pd, vurl = null, vbusy = false, pbusy = false, last = null;
+  function say(s, err){ st.textContent = s || ''; st.className = 'st' + (err ? ' err' : ''); }
+  function build(){
+    if (dg) return;
+    dg = document.createElement('dialog'); dg.id = 'dg249'; dg.setAttribute('aria-labelledby', 'dg249t');
+    dg.innerHTML = '<div class="hd"><h2 id="dg249t">' + TITLE + '</h2><button type="button" class="x" data-x>閉じる</button></div>'
+      + '<div class="bd"><p>操作のしかたを、動画（ナレーション・BGMつき）とPDFでご案内します。音が出ますので、周りの状況にご注意ください。</p>'
+      + '<div class="vbox"><button type="button" class="pill pri" data-pl>動画を再生する</button><div class="pg" hidden><i></i></div></div>'
+      + '<div class="st" role="status" aria-live="polite"></div>'
+      + '<div class="row"><button type="button" class="pill sec" data-pd>PDFを保存する</button></div></div>';
+    document.body.appendChild(dg);
+    vb = dg.querySelector('.vbox'); pl = dg.querySelector('[data-pl]'); pg = dg.querySelector('.pg'); bar = pg.querySelector('i'); st = dg.querySelector('.st'); pd = dg.querySelector('[data-pd]');
+    dg.querySelector('[data-x]').addEventListener('click', close);
+    dg.addEventListener('click', function(e){ if (e.target === dg) close(); });
+    dg.addEventListener('close', function(){ var v = dg.querySelector('video'); if (v) v.pause(); });
+    pl.addEventListener('click', function(){
+      if (vbusy) return; vbusy = true; pl.disabled = true; pl.hidden = true; pg.hidden = false; bar.style.width = '4%'; say('動画を読み込んでいます…');
+      var parts = [];
+      (function step(i, n){
+        call('mp4', i, function(r){
+          parts.push(bytes(r.data)); var tot = r.n || n || 1; bar.style.width = Math.round((i + 1) / tot * 100) + '%';
+          if (i + 1 < tot) return step(i + 1, tot);
+          vurl = URL.createObjectURL(new Blob(parts, { type: 'video/mp4' }));
+          vb.innerHTML = ''; var v = document.createElement('video'); v.controls = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.src = vurl; v.setAttribute('aria-label', TITLE + 'の動画');
+          vb.appendChild(v); vbusy = false; say(''); var p = v.play(); if (p && p.catch) p.catch(function(){}); v.focus();
+        }, function(m){
+          vbusy = false; pg.hidden = true; pl.hidden = false; pl.disabled = false; pl.textContent = 'もう一度読み込む';
+          say(m || '動画を読み込めませんでした。時間をおいてお試しいただくか、PDFをご覧ください。', true);
+        });
+      })(0, 0);
+    });
+    pd.addEventListener('click', function(){
+      if (pbusy) return; pbusy = true; pd.disabled = true; var t0 = pd.textContent; pd.textContent = 'PDFを準備しています…';
+      call('pdf', 0, function(r){
+        var url = URL.createObjectURL(new Blob([bytes(r.data)], { type: 'application/pdf' }));
+        var a = document.createElement('a'); a.href = url; a.download = r.name || (TITLE + '.pdf'); a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
+        pbusy = false; pd.disabled = false; pd.textContent = '保存しました（もう一度保存する）';
+      }, function(m){ pbusy = false; pd.disabled = false; pd.textContent = t0; say(m || 'PDFを準備できませんでした。時間をおいてお試しください。', true); });
+    });
+  }
+  function open(){ build(); last = document.activeElement; if (dg.showModal) dg.showModal(); else dg.setAttribute('open', ''); setTimeout(function(){ (vurl ? dg.querySelector('video') : pl).focus(); }, 0); }
+  function close(){ var v = dg.querySelector('video'); if (v) v.pause(); if (dg.close) dg.close(); else dg.removeAttribute('open'); if (last && last.focus) last.focus(); }
+  window.openGuide249 = open;
+  function place(k){
+    if (document.getElementById('gd249')) return;
+    var host = document.querySelector('.top');
+    if (!host) { if (k < 40) setTimeout(function(){ place(k + 1); }, 500); return; }
+    var w = document.createElement('div'); w.id = 'gd249w';
+    w.innerHTML = '<button type="button" id="gd249" aria-haspopup="dialog" title="操作ガイド（動画・PDF）">操作ガイド</button>';
+    host.appendChild(w);
+    document.getElementById('gd249').addEventListener('click', open);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ place(0); }); else place(0);
+})();
+</script>
+<!-- g249:end -->
 </body></html>
