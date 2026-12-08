@@ -641,10 +641,33 @@ function sectionMemo_(cat){const el=sectionMemoEl_(cat);return el?el.value.trim(
 // TSCMはGPCMと違い会場非依存の単一マスタで①②③④⑤のような固定カテゴリを持たないため、
 // 「ケータリング」カテゴリのみ〇飲食提供重要事項、それ以外の全カテゴリを〇会場貸出重要事項に
 // 割り当てる(GPCMの「④飲食利用内容のみ飲食、それ以外は会場貸出」という区分をカテゴリ名で踏襲)。
-function foodServiceNotes_(){return sectionMemo_('ケータリング');}
+// #50 項目ごとの「備考メモ（任意）」に担当が書いた内容（GPCM #149/#255 と同じく備考として共有する。【備考メモ】の段は作らない）
+//   マスタの既定メモのまま・未選択（空／なし）・非表示の項目・本文に括弧で出している項目は出さない
+const ITEMMEMO50_SKIP_=['ラクラクパック','レイアウト提案','見積送付','見積書URL'];
+function itemMemoLines50_(cat){
+  const sec=HEARING.find(x=>x.cat===cat);if(!sec)return [];
+  const out=[];
+  sec.items.forEach(it=>{
+    if(ITEMMEMO50_SKIP_.indexOf(it.item)>=0)return;
+    const el=getEl(it.item);if(!el)return;
+    const row=el.closest('.row');if(row&&row.classList.contains('hidden'))return;
+    const v=String(q(it.item)||'').trim();if(!v||v==='なし'||v==='無し')return;
+    const mm=qmemo(it.item);if(!mm)return;
+    if(mm===String(it.memo||'').split('\n')[0].trim())return;
+    out.push('・'+it.item+'：'+mm.replace(/^⇒/,''));
+  });
+  return out;
+}
+function foodServiceNotes_(){
+  const L=itemMemoLines50_('ケータリング'),m=sectionMemo_('ケータリング');
+  if(m)L.push(m);
+  return L.join('\n');
+}
 function venueRentalNotes_(){
   const lines=[];
-  HEARING.forEach(sec=>{if(sec.cat==='ケータリング')return;const m=sectionMemo_(sec.cat);if(m)lines.push(m);});
+  HEARING.forEach(sec=>{if(sec.cat==='ケータリング')return;
+    const im=itemMemoLines50_(sec.cat);if(im.length){lines.push('〇'+sec.cat+'備考');im.forEach(x=>lines.push(x));}   // #50
+    const m=sectionMemo_(sec.cat);if(m)lines.push(m);});
   return lines.join('\n');
 }
 // 本予約サマリー(テキスト出力)。GPCMボードのbuildOutput()と同じ「【カテゴリ】＋
