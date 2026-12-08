@@ -1622,7 +1622,14 @@ function renderConfirmation(){
   <div class="cfg"><h3>◆利用確認書PDF作成</h3>
     <button class="toolbtn" onclick="makeConfPdf('staff')">スタッフ用作成</button>
     <button class="toolbtn sec" onclick="makeConfPdf('sign')">サイン用作成</button>
-    <div id="pdfResult" style="font-size:12px;color:#94a3b8;margin-top:8px"></div></div>`;
+    <div id="pdfResult" style="font-size:12px;color:#94a3b8;margin-top:8px"></div></div>
+  <div class="cfg"><h3>◆共有リンク（当日スタッフ閲覧用）</h3>
+    <div style="font-size:12px;color:#6e6e73;margin-bottom:8px;line-height:1.6">この「③利用確認書」を共有できます（GPCMボードと同じ共有ビュー）。<b>閲覧・PDF保存・当日追加料金の試算のみ</b>で、編集や保存はできません。発行後にこの案件を保存すると、リンクの内容にもその場で反映されます。<b>公開期限はご利用日中まで</b>です。<br>閲覧には<b>Googleアカウントへのログイン</b>と、開いた方がご自身の<b>メールアドレスに届く確認コード</b>の入力が必要です（adval.jp のアカウントはコード不要）。発行時に伝えるパスワードはありません。</div>
+    <button class="toolbtn" onclick="issueConfirmShareLink47_()">共有リンクを発行</button>
+    <button class="toolbtn sec" onclick="revokeConfirmShareLink47_()">無効化して再発行できるようにする</button>
+    <div id="confShareResult" role="status" aria-live="polite" style="font-size:12px;color:#6e6e73;margin-top:8px;word-break:break-all"></div>
+    <div style="margin-top:10px"><button class="toolbtn sec" onclick="showShareAccessLog47_()">アクセス履歴を見る</button>
+    <div id="confShareLogBox" style="font-size:11px;color:#1d1d1f;margin-top:8px;max-height:260px;overflow-y:auto"></div></div></div>`;
   updatePayNote();
   const ss=document.getElementById('seiyakuSummary');
   if(ss){
@@ -1788,6 +1795,63 @@ function collectConfPayload_(variant){
     addCardOrderId:confBothQrCard_(cf)?cf.preCardOrderId:cf.addCardOrderId,
     addCardName:confBothQrCard_(cf)?cf.preCardName:cf.addCardName,
     mitsumoriItems:cf.mitsumoriItems||[]};
+}
+// #47 ③利用確認書の共有リンク（GPCMボードと同じ）。未保存なら先に保存してから発行する
+function issueConfirmShareLink47_(){
+  const box=document.getElementById('confShareResult');
+  const show=(t,c)=>{if(box){box.textContent=t;box.style.color=c||'#6e6e73';}};
+  const doIssue=()=>{
+    show('発行中…');
+    google.script.run.withSuccessHandler(function(r){
+      if(!r||!r.ok){show('発行できませんでした：'+((r&&r.error)||'原因不明'),'#c62828');return;}
+      if(!box)return;
+      box.innerHTML='<div style="margin-bottom:4px;color:#1d1d1f">共有リンク（コピーしてお送りください）：</div>'+
+        '<input type="text" id="confShareUrl47" readonly value="'+esc(r.url)+'" onclick="this.select()" aria-label="共有リンク" style="width:100%;font-size:12px;padding:8px;border:1px solid #d2d2d7;border-radius:8px;margin-bottom:8px">'+
+        '<button type="button" class="toolbtn sec" id="confShareCopy47">リンクをコピー</button> <span id="confShareCopied47" style="font-size:12px;color:#1d1d1f"></span>';
+      document.getElementById('confShareCopy47').onclick=function(){
+        const u=document.getElementById('confShareUrl47'),m=document.getElementById('confShareCopied47');
+        const ok=()=>{if(m)m.textContent='コピーしました';};
+        if(navigator.clipboard)navigator.clipboard.writeText(u.value).then(ok,function(){u.select();try{document.execCommand('copy');ok();}catch(e){}});
+        else{u.select();try{document.execCommand('copy');ok();}catch(e){}}
+      };
+    }).withFailureHandler(function(e){show('発行できませんでした：'+e,'#c62828');}).apiIssueConfirmShareLink(currentCaseId,activeBlock().id);
+  };
+  if(currentCaseId){doIssue();return;}
+  const missing=metaMissingFields_();
+  if(missing.length){alert('①ヒアリングシートの必須項目が未入力のため保存できません。\n未入力項目: '+missing.join('、'));return;}
+  snapshot();
+  const b=activeBlock();
+  const payload={caseId:null,venueName:b.venueName||'',venueAddress:b.venueAddress||'',company:q('会社名'),client:q('担当者'),blocks:blocksForSave_()};
+  show('保存してから発行中…');
+  google.script.run.withSuccessHandler(function(r){
+    let res={};try{res=JSON.parse(r);}catch(e){}
+    if(res.caseId)currentCaseId=res.caseId;
+    if(!currentCaseId){show('保存できませんでした','#c62828');return;}
+    doIssue();
+  }).withFailureHandler(function(err){show('保存エラー: '+err,'#c62828');}).saveCase(JSON.stringify(payload));
+}
+function revokeConfirmShareLink47_(){
+  if(!currentCaseId){alert('この案件はまだ保存されていないため、無効化するリンクがありません。');return;}
+  if(!confirm('これまでの共有リンクを無効にします。よろしいですか？'))return;
+  const box=document.getElementById('confShareResult');
+  if(box){box.textContent='無効化中…';box.style.color='#6e6e73';}
+  google.script.run.withSuccessHandler(function(r){
+    if(!box)return;
+    if(!r||!r.ok){box.textContent='無効化できませんでした：'+((r&&r.error)||'原因不明');box.style.color='#c62828';return;}
+    box.textContent='これまでのリンクを無効化しました。「共有リンクを発行」を押すと新しいリンクを発行できます。';box.style.color='#1d1d1f';
+  }).withFailureHandler(function(e){if(box){box.textContent='無効化できませんでした：'+e;box.style.color='#c62828';}}).apiRevokeConfirmShareLink(currentCaseId,activeBlock().id);
+}
+function showShareAccessLog47_(){
+  const box=document.getElementById('confShareLogBox');if(!box)return;
+  if(!currentCaseId){box.textContent='この案件はまだ保存されていません。';return;}
+  box.textContent='読み込み中…';
+  google.script.run.withSuccessHandler(function(rows){
+    if(!rows||!rows.length){box.textContent='この案件のアクセス記録はまだありません。';return;}
+    const L={success:'閲覧成功',success_sameday:'閲覧成功',otp_sent:'コード送信',wrong_code:'コード誤り',invalid_token:'無効なリンク',expired:'期限切れ',invalid_request:'不正なリクエスト',rate_limited:'試行回数超過(ロック)',pdf_staff:'スタッフ用PDF',pdf_sign:'サイン用PDF'};
+    const bad=['wrong_code','invalid_token','expired','invalid_request','rate_limited'];
+    box.innerHTML='<table style="width:100%;border-collapse:collapse;font-size:11px"><thead><tr style="text-align:left;color:#6e6e73"><th style="padding:3px 6px">日時</th><th style="padding:3px 6px">閲覧者</th><th style="padding:3px 6px">結果</th></tr></thead><tbody>'+
+      rows.map(r=>'<tr style="border-top:1px solid #e5e5ea'+(bad.indexOf(r.result)>-1?';color:#c62828':'')+'"><td style="padding:3px 6px;white-space:nowrap">'+esc(r.time)+'</td><td style="padding:3px 6px">'+esc(r.email)+'</td><td style="padding:3px 6px">'+esc(L[r.result]||r.result)+'</td></tr>').join('')+'</tbody></table>';
+  }).withFailureHandler(function(e){box.textContent='読み込みに失敗しました：'+e;}).apiGetShareAccessLog47(currentCaseId,200);
 }
 function makeConfPdf(variant){
   const d=collectConfPayload_(variant);

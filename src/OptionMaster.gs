@@ -240,12 +240,15 @@ function cs_caseUrlFormula_(caseId) {
  * payload: { caseId, venueName, venueAddress, company, client, blocks }
  * 戻り値(JSON文字列): { caseId, updated, savedAt }
  */
-function saveCase(payloadJson) {
+function saveCase(payloadJson) {   // #47 共有リンクの発行・無効化と同時に書かないよう順番に
+  return cs_withLock_(function () { return saveCaseLocked47_(payloadJson); });
+}
+function saveCaseLocked47_(payloadJson) {
   var payload = JSON.parse(payloadJson);
   var sh = cs_getSheet_();
   var now = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd HH:mm:ss');
   var who = om_activeUserEmail_();
-  var dataStr = JSON.stringify(payload.blocks || []);
+  var dataStr = JSON.stringify(ts47KeepShare_(payload.blocks || [], ''));   // #47 新しい行は共有リンクなし
   var venueName = payload.venueName || '', venueAddress = payload.venueAddress || '';
   var company = payload.company || '', client = payload.client || '';
 
@@ -257,6 +260,7 @@ function saveCase(payloadJson) {
       for (var i = 0; i < ids.length; i++) {
         if (String(ids[i][0]) === caseId) {
           var row = i + 2;
+          dataStr = JSON.stringify(ts47KeepShare_(payload.blocks || [], sh.getRange(row, 10).getValue()));   // #47 発行済みの共有リンクを引き継ぐ
           // C:更新日時（Sheetsの日付自動変換を防ぐためプレーンテキスト固定）
           sh.getRange(row, 3, 1, 1).setNumberFormat('@').setValues([[now]]);
           // D:作成者は変更しない。E:最終更新者〜J:データ(JSON)のみ更新
