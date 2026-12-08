@@ -47,7 +47,7 @@ function startNewCase(){
 }
 // METAの必須項目が未入力の状態での保存を防ぐ(案件を特定するための情報が
 // 欠けたまま保存されるのを避けるため)。予約管理番号は任意項目のため対象外。
-const META_OPTIONAL_ITEMS_=['予約管理URL','予約管理番号','見積書URL'];
+const META_OPTIONAL_ITEMS_=['予約管理URL','予約管理番号','見積書URL','ステータス'];   // #41 ステータスは任意（古い案件も保存できるように）
 function metaMissingFields_(){
   const sec=HEARING.find(s=>s.cat==='META');
   if(!sec)return [];
@@ -504,7 +504,7 @@ function renderHearing(){
   updateStatusPill();
   renderHearingFreeOptions_();
 }
-const STATUS_COLOR={'問合せ':'#0ea5e9','仮予約':'#d97706','本予約':'#f43f5e','失注':'#64748b','見積確定':'#8b5cf6'};
+const STATUS_COLOR={'問合せ':'#0ea5e9','自己仮':'#d97706','仮予約':'#d97706','本予約':'#f43f5e','失注':'#64748b','見積確定':'#8b5cf6'};
 function updateStatusPill(){
   const pill=document.getElementById('statusPill'); if(!pill)return;
   const v=q('ステータス');
@@ -561,8 +561,18 @@ function ensureFoodItem_(){
   if(!sec)return;
   const after=sec.items.findIndex(i=>i.item==='来場人数');
   const idx=after>-1?after+1:sec.items.length;
-  sec.items.splice(idx,0,{item:'飲食有無',type:'select',options:['自社','持込','併用','外注(VTC)','外注(結)'],value:'',memo:''});
+  sec.items.splice(idx,0,{item:'飲食有無',type:'select',options:FOOD41_.slice(),value:'',memo:''});
 }
+// #41 GPCMボードと共通の選択肢（パックプランはTSCMに無いので除く）。旧「自社」は「自:未定」に読み替える。
+const FOOD41_=['なし','持込','併用','オードブル','自:未定','社内利用','キッチンOP','外注(VTC)','外注(結)'];
+const STATUS41_=['問合せ','自己仮','仮予約','本予約','失注','見積確定'];
+function ensureStatusItem41_(){
+  if(HEARING.some(s=>s.items.some(i=>i.item==='ステータス')))return;
+  const sec=HEARING.find(s=>s.cat==='META');if(!sec)return;
+  let idx=sec.items.findIndex(i=>i.item==='予約サイト');idx=idx>-1?idx+1:sec.items.length;
+  sec.items.splice(idx,0,{item:'ステータス',type:'select',options:STATUS41_.slice(),value:'',memo:''});
+}
+function isOwnFood41_(v){return v==='自社'||/^自:/.test(v||'');}
 // 「お食事人数」「飲み放題のみ人数」(#33、GPCMと揃える)。マスタに行が無い場合は
 // コード側で「来場人数」の直後に差し込む(来場人数→お食事人数→飲み放題のみ人数の順)。
 function ensureHeadcountItems_(){
@@ -588,7 +598,7 @@ function headcountLine_(){
 // 飲食有無の出力表記(GPCMボードと同じく「併用」は「自:未定・持込」と書く)。
 function foodText_(){const f=q('飲食有無');return f==='併用'?'自:未定・持込':f;}
 // マスタの選択肢名を変えた項目について、保存済み案件の旧値を新しい選択肢へ読み替える。
-const LEGACY_SELECT_VALUES_={'見積送付':{'送付済':'作成済'}};
+const LEGACY_SELECT_VALUES_={'見積送付':{'送付済':'作成済'},'飲食有無':{'自社':'自:未定'}};
 // 見積書URL(urllist)の各行は「URL」または「URL<TAB>L」(L=連動用)の形で改行区切り
 // 保存されている。パースして{u,f}の配列にする(URLが空の行は除外)。見積書URL欄が
 // 無かった頃の案件(見積送付のメモ欄にURLを書いていた)は、そのメモ欄の値を使う。
@@ -961,7 +971,7 @@ function tmplZenjitsu_(){
   // 【ケータリング詳細】は飲食有無が自社/併用、【持込詳細】は持込/併用のとき出す(GPCMと同じ考え方)。
   // 飲食有無が未選択の古い案件は、従来どおりケータリング区分で判定する。
   const fv=q('飲食有無');
-  const showCatering=fv?(fv==='自社'||fv==='併用'):(kbn&&kbn!=='なし'&&kbn!=='持込');
+  const showCatering=fv?(isOwnFood41_(fv)||fv==='併用'):(kbn&&kbn!=='なし'&&kbn!=='持込');
   const showMochikomi=fv?(fv==='持込'||fv==='併用'):(kbn==='持込'||kbn==='併用');
   if(showCatering){
     cateringBlock='\n【ケータリング詳細】\n'
@@ -1802,7 +1812,7 @@ function loadAllMasters_(cb){
     .withFailureHandler(function(err){console.warn('共通オプション取得失敗',err);STANDARD_OPTIONS=[];done();}).apiGetStandardOptions();
   google.script.run.withSuccessHandler(function(j){try{FAVORITE_VENUES=JSON.parse(j)||[];}catch(e){FAVORITE_VENUES=[];}done();})
     .withFailureHandler(function(err){console.warn('よく使う会場取得失敗',err);FAVORITE_VENUES=[];done();}).apiGetFavoriteVenues();
-  google.script.run.withSuccessHandler(function(j){try{HEARING=JSON.parse(j)||[];}catch(e){HEARING=[];}ensureMitsumoriUrlItem_();ensureFoodItem_();ensureHeadcountItems_();done();})
+  google.script.run.withSuccessHandler(function(j){try{HEARING=JSON.parse(j)||[];}catch(e){HEARING=[];}ensureMitsumoriUrlItem_();ensureFoodItem_();ensureStatusItem41_();ensureHeadcountItems_();done();})
     .withFailureHandler(function(err){console.warn('ヒアリング項目マスタ取得失敗',err);HEARING=[];done();}).apiGetFormSchema();
   google.script.run.withSuccessHandler(function(j){try{STAFF_TEMPLATE=(JSON.parse(j)||{}).body||'';}catch(e){STAFF_TEMPLATE='';}done();})
     .withFailureHandler(function(err){console.warn('共有事項テンプレ取得失敗',err);STAFF_TEMPLATE='';done();}).apiGetStaffTemplate();
