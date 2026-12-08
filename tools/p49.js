@@ -36,3 +36,5 @@ function makeLayoutPdf(){`,'function ts49Save_(');
   return s;}));
 // 絵文字なし（デザイン統一）
 console.log('ボタン',rw('IndexScript.html',s=>s.split('onclick="makeLayoutPdf()">📄 レイアウト図PDFを作成').join('onclick="makeLayoutPdf()">レイアウト図PDFを作成')));
+// レイアウト図の画像は案件に保存されない（blocksForSave_ で除く）ので、取り込み時の案内を実際の動きに合わせる
+console.log('案内',rw('IndexScript.html',s=>s.split("tk.ok('取り込みました（保存で案件に入ります）');").join("tk.ok('取り込みました（画像は案件に保存されません。PDFを作る直前に取り込んでください）');")));

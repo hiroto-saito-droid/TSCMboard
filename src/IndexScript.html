@@ -1282,7 +1282,7 @@ function handleLayoutFile_(f,key){
   if(!/^image\//.test(f.type||'')){alert('画像ファイル（PNG・JPEG等）をドロップしてください。');return;}
   const box=document.getElementById(key+'-preview');const nm=document.getElementById(key+'-name');
   const tk=APU.start(f,'レイアウト図');const rd=new FileReader();tk.reader(rd);rd.onerror=()=>tk.ng('読み込めませんでした');rd.onload=e=>{
-    tk.ok('取り込みました（保存で案件に入ります）');
+    tk.ok('取り込みました（画像は案件に保存されません。PDFを作る直前に取り込んでください）');
     if(box)box.innerHTML='<img src="'+e.target.result+'" onclick="showImgFull_(this.src)">';if(nm)nm.textContent=f.name;
     const b=activeBlock();if(!b.layoutImgs)b.layoutImgs={};b.layoutImgs[key]={data:e.target.result,name:f.name};
   };rd.readAsDataURL(f);
