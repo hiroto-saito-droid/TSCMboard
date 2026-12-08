@@ -869,6 +869,7 @@ function tscmOptLines_(){
   var b=activeBlock();var L=[];
   var proj=q('プロジェクター・スクリーン');if(proj&&proj!=='なし'&&proj!=='無し')L.push('・プロジェクター・スクリーン：'+proj);
   var mic=q('マイク');if(mic&&mic!=='なし'&&mic!=='無し')L.push('・マイク：'+mic);
+  TEA46_.forEach(function(t){var n=parseInt(q(t[1]),10)||0;if(n>0)L.push('・'+t[1]+'：'+n+'ケース');});   // #46
   ensureFreeFees_(b).filter(freeFeeOn_).forEach(function(o){L.push('・'+(o.name||'(品目名未入力)')+'：あり');});
   return L;
 }
@@ -1441,10 +1442,17 @@ function syncRichEdit_(el){
 }
 function refreshSeiyakuSummary_(){const el=document.getElementById('seiyakuSummary');if(!el)return;el.textContent=buildOutput(false);syncRichEdit_(el);}
 function toNum_(v){const n=Number(v);return isNaN(n)?0:n;}
+// #46 お茶・水のケース発注：①のケース数 → 料金表（共通オプション）の数量
+const TEA46_=[['TEA24','ペットボトル飲料（お茶）'],['WATER24','ペットボトル飲料（水）']];
 function ensureStandardFees_(b){
   if(!b.standardFees){
     b.standardFees=STANDARD_OPTIONS.map(o=>({code:o.code,name:o.name,kind:o.kind,price:o.price,qty:'',unit:o.unit,taxType:o.taxType,rate:o.rate}));
   }
+  try{if(b===activeBlock()&&getEl(TEA46_[0][1]))TEA46_.forEach(function(t){
+    var n=parseInt(q(t[1]),10)||0,f=b.standardFees.find(function(x){return x.code===t[0];});
+    if(!f&&n>0){var o=STANDARD_OPTIONS.find(function(x){return x.code===t[0];});if(o){f={code:o.code,name:o.name,kind:o.kind,price:o.price,qty:'',unit:o.unit,taxType:o.taxType,rate:o.rate};b.standardFees.push(f);}}
+    if(f&&(n>0||f.auto46)){f.qty=n>0?String(n):'';f.auto46=n>0;}
+  });}catch(e){}
   return b.standardFees;
 }
 function ensureFreeFees_(b){ if(!b.freeFees)b.freeFees=[]; return b.freeFees; }
