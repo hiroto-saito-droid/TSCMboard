@@ -421,7 +421,7 @@ function sec54Align_(host){
   const memoRow=k=>{const m=host.querySelector('[data-sectionmemo="'+k+'"]');return m?m.closest('.row'):null;};
   const b1=body('基本情報'),b2=body('レイアウト'),b4=body('ケータリング');
   // ① GPCM の順：会社名/団体名・担当者・日付・時間・人数・用途・飲食有無・レイアウト提案・見積送付
-  if(b1){const end=memoRow('基本情報');['会社名','担当者','利用日','利用時間','来場人数','用途','飲食有無','レイアウト提案','見積送付'].forEach(k=>{const r=sec54Row_(host,k);if(r&&end&&end.parentNode===b1)b1.insertBefore(r,end);});}
+  if(b1){const end=memoRow('基本情報');['会社名','担当者','利用日','利用時間','来場人数','用途','飲食有無','レイアウト提案','見積送付','見積書URL'].forEach(k=>{const r=sec54Row_(host,k);if(r&&end&&end.parentNode===b1)b1.insertBefore(r,end);});}
   // ④ お食事人数・飲み放題のみ人数は GPCM と同じく お食事プランの下へ
   if(b4){let at=sec54Row_(host,'食事プラン');['お食事人数','飲み放題のみ人数'].forEach(k=>{const r=sec54Row_(host,k);if(r&&at&&at.parentNode===b4){b4.insertBefore(r,at.nextSibling);at=r;}});}
   // ② セクションメモは1つ（最後の「設備」）。「レイアウト」のメモ欄は隠し、書いてあった分は restore で寄せる
@@ -2086,7 +2086,7 @@ function hk259Items_(){
 }
 // 引継ぎに出す見出し（この項目の前に入れる）
 const HK259_SUBS_={'提案プラン金額':'【提示内容】','見積り希望':'【ご希望】','懸念・争点':'【お客様からの相談内容・懸念点】','どこから':'【次回対応/アポ】'};
-const HK259_LABEL_={'提案プラン金額':'提示プラン・金額','懸念・争点':'相談内容・懸念点','内見':'内見希望','内見案内メール':'内見メールで引継ぎ先担当者を案内','確定の見込み':'検討期間'};
+const HK259_LABEL_={'提案プラン金額':'提示プラン・金額','見積り希望':'見積書作成希望','懸念・争点':'相談内容・懸念点','内見':'内見希望','内見案内メール':'内見メールで引継ぎ先担当者を案内','確定の見込み':'検討期間'};
 // #261 前の版で入れた欄（いまは基本内容・OP項目の本物の欄で入れる）。読み込んだときに今の欄へ移す
 const HK259_OLD_=['提案中プラン','提案プラン名','提案利用時間','希望レイアウト'];
 function hk259Mk_(d){return {item:d.item,type:d.type,options:d.options?d.options.slice():null,value:'',memo:'',hk259ph:d.ph||''};}
@@ -2097,6 +2097,8 @@ function hk259Schema_(){
   const meta=HEARING.findIndex(s=>s.cat==='META'),base=HEARING.find(s=>s.cat===C.baseCat);if(meta<0||!base)return;
   const i=base.items.findIndex(it=>it.item==='見積書URL');
   const moved=i>-1?base.items.splice(i):[];
+  // #263 見積書URLは①基本内容の元の位置に戻す（引継ぎには見積書作成希望 あり/なし だけ）
+  {const q=moved.findIndex(it=>it.item==='見積書URL');if(q>-1)base.items.push(moved.splice(q,1)[0]);}
   const take=(name,def)=>{const k=moved.findIndex(it=>it.item===name);if(k>-1)return moved.splice(k,1)[0];
     for(const s of HEARING){const j=s.items.findIndex(it=>it.item===name);if(j>-1)return s.items.splice(j,1)[0];}
     return hk259Mk_(def);};
@@ -2122,8 +2124,8 @@ function hk259Decorate_(){
   const body=sec.querySelector(':scope>.body');if(!body)return;
   // 見出し
   Object.keys(HK259_SUBS_).forEach(k=>{const r=hk259Row_(k);if(!r)return;const d=document.createElement('div');d.className='hk259-sub';d.textContent=HK259_SUBS_[k];r.parentNode.insertBefore(d,r);});
-  const hkItems=(HEARING.find(s=>s.cat===HK259_CAT_)||{items:[]}).items,ui=hkItems.findIndex(it=>it.item==='見積書URL');
-  // 見積書URLから下（①基本内容から移した欄）が2つ以上あるときだけ見出しを付ける（TSCMは見積書URLだけで、作成済のときしか出ないため）
+  // 見積/内見記録＝相談内容・懸念点の次から、どこからの前まで（①から移した欄）
+  const hkItems=(HEARING.find(s=>s.cat===HK259_CAT_)||{items:[]}).items,uk=hkItems.findIndex(it=>it.item==='懸念・争点'),ui=uk>-1&&hkItems[uk+1]&&hkItems[uk+1].item!=='どこから'?uk+1:-1;
   const firstMoved=ui>-1?hkItems[ui]:null;
   if(firstMoved){const r=hk259Row_(firstMoved.item);if(r){const d=document.createElement('div');d.className='hk259-sub';d.textContent='【見積/内見記録】';r.parentNode.insertBefore(d,r);}}
   // 表示名・入力例
@@ -2278,7 +2280,7 @@ function hk259Line_(head,line,R,set){
     if(has(/^利用時間/)){const t=hk259Time_(line);if(t){R.real.time=t;return;}}
     if(kv&&/プラン/.test(k)){set('提案プラン金額',k+'：'+v);R.real.plan=k;return;}
   }
-  if(has(/^見積り?希望/)){const yn=hk259PickYN_(v||line.replace(/^見積り?希望/,''));if(yn){set('見積り希望',yn);R._q=true;return;}}
+  if(has(/^見積(り|書)?(作成)?希望/)){const yn=hk259PickYN_(v||line.replace(/^見積(り|書)?(作成)?希望/,''));if(yn){set('見積り希望',yn);R._q=true;return;}}
   if(has(/^レイアウト提案希望/)){const yn=hk259PickYN_(v||line.replace(/^レイアウト提案希望/,''));if(yn){set('レイアウト提案希望',yn);R._l=true;return;}}
   if(has(/^内見希望/)){const yn=hk259PickYN_(v||line.replace(/^内見希望/,''));if(yn){set('内見',yn);return;}}
   if(has(/^内見メール/)){const a=/済/.test(line),b=/未/.test(line);if(a!==b){set('内見案内メール',a?'済':'未');return;}}
