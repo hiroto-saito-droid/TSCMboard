@@ -37,7 +37,5 @@
 
 - **本番URL(既存・変更しない)**: `https://script.google.com/a/macros/adval.jp/s/AKfycbxPRYx_2qBpq5OTJL7x8iZcseYcjp38jbNGDpxaV5CVjU_q_EhQGAVZzAP2LnfMId_Jig/exec`（デプロイID: `AKfycbxPRYx_2qBpq5OTJL7x8iZcseYcjp38jbNGDpxaV5CVjU_q_EhQGAVZzAP2LnfMId_Jig`、versionNumberを明示的に指定するバージョン固定デプロイ）
 - **検証用URL(@HEADデプロイ、以前から存在)**: `https://script.google.com/a/macros/adval.jp/s/AKfycbwe3avIcGdzpcH15ZBmGDLQJ9AJOwly4szTIpQwNK6L/exec`（デプロイID: `AKfycbwe3avIcGdzpcH15ZBmGDLQJ9AJOwly4szTIpQwNK6L`、常に最新の保存内容を自動配信）
-- **検証用URL（社内公開・版固定、2026-12-10〜 #62）**: `https://script.google.com/a/macros/adval.jp/s/AKfycbzGm-Y8u7BajTTf1U1Uqmcilcp1RpZrAoZ6Jg0koviCR1EzwC1l_S_Tx-GcFU558-LHlg/exec`（デプロイID: `AKfycbzGm-Y8u7BajTTf1U1Uqmcilcp1RpZrAoZ6Jg0koviCR1EzwC1l_S_Tx-GcFU558-LHlg`）。@HEADの検証用URLはGoogleの仕様で**プロジェクトの編集者しか開けない**ため、あどばる社員に見てもらう用はこちら。公開範囲はDOMAIN（あどばるアカウントなら誰でも）。本番ではない扱い（予約システム連携は検証の送り先）。データは本番と同じシートを読み書きする点は@HEADと同じ。
-  - ユーザーに検証用で確かめてもらう前に `node C:/Users/hi_saitou/GPCMboard/tools/devshare.js <gpcm|tscm> update "説明"` で HEAD から版を1つ作り、このデプロイだけ付け替える（本番は動かさない）。版は200が上限なので、push のたびではなく確認をお願いするときだけ。
 
 **運用ルール**: script.googleapis.comのcontent更新は自由に行ってよいが、新しいバージョンを作成して本番デプロイ(`AKfycbxPRYx_...`)に紐付ける操作は、**ユーザーが検証用URLで確認し、明示的に指示した場合のみ**行う（`dev`→`main`のマージ許可制と全く同じ考え方）。動作確認は必ず検証用URL(`AKfycbwe3avIcGdzpcH15ZBmGDLQJ9AJOwly4szTIpQwNK6L`)で行うこと。
