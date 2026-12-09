@@ -1,15 +1,23 @@
 // #53 本予約を作成（予約システム連携）：グレイドパーク秋葉原・池袋。GPCM の rlBox と同じ流れ（①確認→②送る）。お客様へは何も送らない
-let RL53_T_=null,RL53_OK_=false,RL53_OPEN_=false;
-document.addEventListener('toggle',function(e){if(e.target&&e.target.id==='rl53Box'){RL53_OPEN_=e.target.open;if(e.target.open)rl53Fill_();}},true);
+let RL53_T_=null,RL53_OK_=false;
+// #56 秋葉原・池袋のときだけ「④ 本予約フォーム」タブを出す（GPCMボードの②本予約フォームと同じ位置づけ）。ほかの会場では隠し、開いていたら①へ戻す
+function rl53TabVis_(){
+  const tb=document.getElementById('tabRl53');if(!tb)return;
+  const on=!!rl53Venue_();tb.style.display=on?'':'none';tb.hidden=!on;
+  if(!on&&tb.classList.contains('active')){const h=document.querySelector('.tabs button[data-tab="hearing"]');if(h)h.click();}
+  if(on)try{rl53Fill_();}catch(e){}
+}
+['input','change'].forEach(function(t){document.addEventListener(t,function(e){const id=e.target&&e.target.id;if(id==='venueNameInput'||id==='favoriteVenueSelect')setTimeout(rl53TabVis_,0);},true);});
+document.addEventListener('click',function(e){const b=e.target&&e.target.closest&&e.target.closest('.tabs button[data-tab="rl53tab"]');if(b)setTimeout(function(){try{rl53Mount_();rl53Fill_();}catch(x){}},0);},true);
 function rl53Venue_(){const n=String((activeBlock()||{}).venueName||'');return /秋葉原/.test(n)?'秋葉原':(/池袋/.test(n)?'池袋':'');}
 function rl53Html_(){
-  return '<details id="rl53Box"'+(RL53_OPEN_?' open':'')+'><summary>本予約を作成（予約システム連携）</summary>'
+  return '<section id="rl53Box" aria-labelledby="rl53H"><h2 id="rl53H" class="rl53-h">本予約フォーム（グレイドパーク秋葉原・池袋の予約システムへ送る）</h2>'
     +'<p class="rl53-note">開いている会場・日程の本予約サマリーを、会場の予約システムへ送って本予約を作ります。ここからお客様にメールは送りません（お客様への送付は予約システムの管理画面から）。送れるのはグレイドパーク秋葉原・池袋です。同じ案件を送り直すと、作った予約を最新の内容に更新します。</p>'
     +'<div class="rl53-bar"><label for="rl53Venue" class="rl53-lab">送り先</label><select id="rl53Venue"><option value="">送り先の会場を選択</option></select>'
     +'<button type="button" class="rl53-btn" id="rl53Btn">① 送る内容を確認（まだ送りません）</button></div>'
     +'<div id="rl53Msg" role="status" aria-live="polite" class="rl53-msg"></div>'
     +'<textarea id="rl53Out" readonly rows="10" aria-label="送る内容" placeholder="「① 送る内容を確認」を押すと、送る中身がここに出ます（まだ送りません）"></textarea>'
-    +'<div id="rl53Links" class="rl53-links" hidden></div></details>';
+    +'<div id="rl53Links" class="rl53-links" hidden></div></section>';
 }
 function rl53Msg_(t,k){const m=document.getElementById('rl53Msg');if(m){m.textContent=t||'';m.className='rl53-msg'+(k?' '+k:'');}}
 function rl53Reset_(){RL53_OK_=false;const b=document.getElementById('rl53Btn');if(b){b.textContent='① 送る内容を確認（まだ送りません）';b.classList.remove('pri');}}
@@ -19,8 +27,8 @@ function rl53Fill_(){
   sel.innerHTML='<option value="">送り先の会場を選択</option>'+RL53_T_.map(t=>'<option value="'+esc(t.venue)+'"'+(t.ready?'':' disabled')+(t.venue===want&&t.ready?' selected':'')+'>グレイドパーク'+esc(t.venue)+(t.ready?'':'（接続先が未設定）')+'</option>').join('');
 }
 function rl53Mount_(){
-  const tools=document.querySelector('#hearing .tools');if(!tools||document.getElementById('rl53Box'))return;
-  tools.insertAdjacentHTML('beforeend',rl53Html_());
+  const pane=document.getElementById('rl53tab');if(!pane||document.getElementById('rl53Box'))return;
+  pane.insertAdjacentHTML('beforeend',rl53Html_());
   document.getElementById('rl53Btn').onclick=rl53Create_;
   document.getElementById('rl53Venue').onchange=()=>{rl53Reset_();rl53Msg_('');};
   if(RL53_T_){rl53Fill_();return;}
@@ -35,7 +43,9 @@ function rl53Summary_(){
   L.push('ボードURL：'+WEBAPP_BASE_URL+'?case='+encodeURIComponent(currentCaseId));
   L.push('ボード会場ブロック：'+activeBlock().id);
   const rep=q('営業担当');if(rep)L.push('営業担当：'+rep);
-  return L.join('\n')+'\n'+buildOutput(true);
+  let out=L.join('\n')+'\n'+buildOutput(true);
+  try{const kt=(typeof kk56Text_==='function')?kk56Text_():'';if(kt)out+='\n\n【現状確定金額】\n'+kt;}catch(e){}   // #56 GPCM #77 と同じく本予約のときだけ
+  return out;
 }
 function rl53Links_(r){
   const box=document.getElementById('rl53Links');if(!box)return;
@@ -73,6 +83,7 @@ function rl53Create_(){
 }
 (function(){
   const st=document.createElement('style');st.textContent=[
+    '#rl53Box{max-width:880px;margin:0 auto;padding:20px 22px;border:1px solid #e8e8ed;border-radius:14px;background:#fff}#rl53Box .rl53-h{font-size:19px;font-weight:600;color:#1d1d1f;margin:0 0 6px;letter-spacing:0}',
     '#rl53Box .rl53-note{font-size:12px;color:#6e6e73;line-height:1.6;margin:6px 0}',
     '#rl53Box .rl53-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}',
     '#rl53Box .rl53-lab{font-size:13px;color:#1d1d1f}',
@@ -86,5 +97,5 @@ function rl53Create_(){
     '#rl53Box .rl53-links{margin-top:8px;padding:10px 12px;border:1px solid #e8e8ed;border-radius:8px;font-size:13px;line-height:1.9}#rl53Box .rl53-links a{color:#0066cc}',
     '@media (max-width:640px){#rl53Box .rl53-bar>*{flex:1 1 100%}}'
   ].join('');document.head.appendChild(st);
-  const r0=renderHearing;renderHearing=function(){const x=r0.apply(this,arguments);try{rl53Mount_();}catch(e){console.warn('rl53',e);}return x;};
+  const r0=renderHearing;renderHearing=function(){const x=r0.apply(this,arguments);try{rl53Mount_();rl53TabVis_();}catch(e){console.warn('rl53',e);}return x;};
 })();
