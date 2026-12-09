@@ -299,6 +299,7 @@ function restore(snap){
   Object.keys(snap.vals).forEach(it=>{const el=getEl(it);if(el)writeCtl(el,snap.vals[it]);});
   Object.keys(snap.memos||{}).forEach(it=>{const el=getEl(it);if(el){const mm=el.closest('.field').querySelector('.memo');if(mm)mm.value=snap.memos[it];}});
   Object.keys(snap.sectionMemos||{}).forEach(cat=>{const el=sectionMemoEl_(cat);if(el)el.value=snap.sectionMemos[cat];});
+  try{sec54MergeMemo_();}catch(e){}   // #54
 }
 // チップ表示用に、その会場/日程ブロックの利用日を「M/D」形式で返す(未入力なら'')。
 // 同じ会場で複数日程を並行検討している時に、チップ上で見分けられるようにする
@@ -399,7 +400,7 @@ function sec40Unify_(host){
   const sub=t=>{const d=document.createElement('div');d.className='sec40-sub';d.textContent=t;return d;};
   const merge=(a,b,ta,tb)=>{   // b の中身を a へ（小見出しつき）。b の見出しの件数は a に足す
     if(!a||!b)return;const ab=a.querySelector(':scope>.body'),bb=b.querySelector(':scope>.body');if(!ab||!bb)return;
-    ab.insertBefore(sub(ta),ab.firstChild);bb.insertBefore(sub(tb),bb.firstChild);
+    if(ta)ab.insertBefore(sub(ta),ab.firstChild);if(tb)bb.insertBefore(sub(tb),bb.firstChild);   // #54 見出しなしなら小見出しを付けない
     const bc=b.querySelector(':scope>.head .count');
     while(bb.firstChild)ab.appendChild(bb.firstChild);
     if(bc&&bc.id){const ac=a.querySelector(':scope>.head .count');if(ac){bc.classList.add('sec40-cnt');ac.parentNode.insertBefore(bc,ac.nextSibling);}}
@@ -407,10 +408,31 @@ function sec40Unify_(host){
     b.parentNode.removeChild(b);
   };
   Object.keys(SEC40_NAME_).forEach(k=>title(cat(k),SEC40_NAME_[k]));
-  merge(cat('レイアウト'),cat('設備'),'レイアウト','設備');
+  merge(cat('レイアウト'),cat('設備'),'','');   // #54 GPCM と同じく小見出しなし
+  try{sec54Align_(host);}catch(e){console.warn('sec54',e);}
   const free=(document.getElementById('hearingFreeTbody')||{closest:()=>null}).closest('.cat');
-  if(free&&!free.getAttribute('data-cat'))merge(cat('運営側オプション'),free,'運営側オプション','会場固有オプション');
+  if(free&&!free.getAttribute('data-cat')){merge(cat('運営側オプション'),free,'','会場固有オプション');const om=host.querySelector('[data-sectionmemo="運営側オプション"]'),ob=cat('運営側オプション');if(om&&ob)ob.querySelector(':scope>.body').appendChild(om.closest('.row'));}   // #54 小見出しは会場固有だけ・メモは最後
 }
+// #54 項目の並び・名前を GPCM ボードにそろえる（表示だけ。data-item＝保存データ・連携のキーは変えない）
+const SEC54_LABEL_={'会社名':'会社名/団体名','利用日':'日付','利用時間':'時間','来場人数':'人数','食事プラン':'お食事プラン','食事プラン（提供時間帯）':'お食事プラン（提供時間帯）','ドリンクタイプ':'ドリンクプラン','ドリンクタイプ（提供時間帯）':'ドリンクプラン（提供時間帯）'};
+function sec54Row_(host,item){const e=host.querySelector('[data-item="'+item+'"]');return e?e.closest('.row'):null;}
+function sec54Align_(host){
+  const body=k=>{const c=host.querySelector('.cat[data-cat="'+k+'"]');return c?c.querySelector(':scope>.body'):null;};
+  const memoRow=k=>{const m=host.querySelector('[data-sectionmemo="'+k+'"]');return m?m.closest('.row'):null;};
+  const b1=body('基本情報'),b2=body('レイアウト'),b4=body('ケータリング');
+  // ① GPCM の順：会社名/団体名・担当者・日付・時間・人数・用途・飲食有無・レイアウト提案・見積送付
+  if(b1){const end=memoRow('基本情報');['会社名','担当者','利用日','利用時間','来場人数','用途','飲食有無','レイアウト提案','見積送付'].forEach(k=>{const r=sec54Row_(host,k);if(r&&end&&end.parentNode===b1)b1.insertBefore(r,end);});}
+  // ④ お食事人数・飲み放題のみ人数は GPCM と同じく お食事プランの下へ
+  if(b4){let at=sec54Row_(host,'食事プラン');['お食事人数','飲み放題のみ人数'].forEach(k=>{const r=sec54Row_(host,k);if(r&&at&&at.parentNode===b4){b4.insertBefore(r,at.nextSibling);at=r;}});}
+  // ② セクションメモは1つ（最後の「設備」）。「レイアウト」のメモ欄は隠し、書いてあった分は restore で寄せる
+  const lm=memoRow('レイアウト'),em=memoRow('設備');if(lm&&em){lm.style.display='none';lm.setAttribute('data-sec54','hide');if(b2)b2.appendChild(em);}
+  // 名前
+  Object.keys(SEC54_LABEL_).forEach(k=>{const r=sec54Row_(host,k),l=r&&r.querySelector(':scope>.lbl');if(l&&l.firstChild&&l.firstChild.nodeType===3&&l.firstChild.nodeValue.trim()===k)l.firstChild.nodeValue=SEC54_LABEL_[k];});
+  // 件数を数え直す（入力欄のある行。会場の表示行・メモ行は数えない）
+  host.querySelectorAll('.cat[data-cat]').forEach(c=>{const n=c.querySelectorAll(':scope>.body>.row [data-item]:not([data-item="飲み放題延長分数"]):not([data-item="搬入時間帯"]):not([data-item="搬出時間帯"])');const rows=new Set();n.forEach(x=>{const r=x.closest('.row');if(r&&r.parentNode.parentNode===c)rows.add(r);});const ct=c.querySelector(':scope>.head .count:not(.sec40-cnt)');if(ct&&!ct.id&&rows.size)ct.textContent='（'+rows.size+'項目）';});
+}
+// #54 隠した「レイアウト」のメモに前の内容があれば、見えている②のメモへ寄せる
+function sec54MergeMemo_(){const a=sectionMemoEl_('レイアウト'),b=sectionMemoEl_('設備');if(!a||!b)return;const v=String(a.value||'').trim();if(!v)return;if(String(b.value||'').indexOf(v)<0)b.value=(String(b.value||'').trim()?String(b.value).trim()+String.fromCharCode(10):'')+v;a.value='';}
 const RAKU_NOTE={'フル':'現場復帰・ゴミ回収あり','ライト':'現場復帰(15分程度)・ゴミ回収(1袋目安)','なし':''};
 // ①ヒアリングシートで「会場固有オプション」の下(一番下)にまとめて表示する区分。
 const BOTTOM_CATS_=['ケータリング','持込'];
