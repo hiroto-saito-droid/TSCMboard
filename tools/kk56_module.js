@@ -53,7 +53,7 @@ function kk56Vis_(){const st=getEl('ステータス');if(!st)return;const box=st
     '.kk56-h{font-weight:600;font-size:13px;margin:0 0 8px}',
     '.kk56-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:6px 0;border-top:1px solid #f0f0f2}',
     '.kk56-ck{display:inline-flex;align-items:center;gap:8px;min-height:44px;min-width:210px;cursor:pointer}.kk56-ck input{width:18px;height:18px}',
-    '.kk56-in{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px}.kk56-in input{width:120px;min-height:44px;box-sizing:border-box}.kk56-in input.kk56-s{width:72px}',
+    '.kk56-in{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px}.kk56-in input{width:130px!important;min-width:0!important;flex:0 0 auto!important;min-height:44px;box-sizing:border-box}.kk56-in input.kk56-s{width:72px!important}',
     '.kk56-box textarea{width:100%;box-sizing:border-box;margin-top:6px;font-size:13px}',
     '.kk56-tot{margin-top:8px;font-weight:600;font-size:14px}.kk56-note{font-size:12px;color:#6e6e73;margin-top:4px}',
     '.kk56-box input:focus-visible,.kk56-box textarea:focus-visible{outline:2px solid #0066cc;outline-offset:2px}'
