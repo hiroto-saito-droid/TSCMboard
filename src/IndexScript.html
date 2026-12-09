@@ -854,6 +854,7 @@ function jp231WdText_(s, half) {
   var t = jp231Ymd_(s); if (!t) return '';
   var w = jp231Wd_(t.y, t.m, t.d); return half ? '(' + w + ')' : '（' + w + '）';
 }
+function wd267Sum_(s){return String(s==null?'':s).replace(/^(ご予約日時：\s*)(\d{4})[\-\/](\d{1,2})[\-\/](\d{1,2})(?!\s*[（(])/mg,function(a,p,y,m,d){return p+jp231Fmt_(y+'/'+m+'/'+d,1);});}   // #267/#60 お客様・確認書に出す文面の日付に曜日（予約システムへ送るデータは今のまま）
 function jp231WdD_(d){return jp231Wd_(d.getFullYear(),d.getMonth()+1,d.getDate());}
 function formatDateJp_(iso){
   if(!iso)return '';
@@ -1523,7 +1524,7 @@ function syncRichEdit_(el){
   if(el.id==='seiyakuSummary')cf.summaryHtml=el.innerHTML;
   else if(el.id==='staffShareEdit')cf.staffHtml=el.innerHTML;
 }
-function refreshSeiyakuSummary_(){const el=document.getElementById('seiyakuSummary');if(!el)return;el.textContent=buildOutput(false);syncRichEdit_(el);try{ensureConf_(activeBlock()).summaryAutoHtml=el.innerHTML;}catch(e){}}   // #51
+function refreshSeiyakuSummary_(){const el=document.getElementById('seiyakuSummary');if(!el)return;el.textContent=wd267Sum_(buildOutput(false));syncRichEdit_(el);try{ensureConf_(activeBlock()).summaryAutoHtml=el.innerHTML;}catch(e){}}   // #51
 function toNum_(v){const n=Number(v);return isNaN(n)?0:n;}
 // #46 お茶・水のケース発注：①のケース数 → 料金表（共通オプション）の数量
 const TEA46_=[['TEA24','ペットボトル飲料（お茶）'],['WATER24','ペットボトル飲料（水）']];
@@ -1644,7 +1645,7 @@ function renderConfirmation(){
   <div class="banner">利用確認書（会場：<b>${esc(b.venueName||'(会場未入力)')}</b>${b.venueAddress?'　'+esc(b.venueAddress):''}）。</div>
   <div class="cfg"><h3>ヘッダ・ご利用内容</h3><div class="grid2">
     <label class="inl">立会担当 <input id="confAttendant" type="text" value="${esc(cf.attendant)}" style="flex:1;min-width:200px"></label><label class="inl">営業担当（①ヒアリングシートから自動反映） <input id="confSalesRep" type="text" value="${esc(salesWithTel165_(salesRepText_()))}" readonly style="flex:1;min-width:200px;background:#f1f5f9;color:#64748b;cursor:not-allowed"></label>
-    <label class="inl">利用日（①ヒアリングシートから自動反映） <input id="confUseDate" type="text" value="${esc(q('利用日')||'')}" readonly style="background:#f1f5f9;color:#64748b;cursor:not-allowed"></label><label class="inl">利用時間（①ヒアリングシートから自動反映） <input id="confUseTime" type="text" value="${esc(q('利用時間')||'')}" readonly style="background:#f1f5f9;color:#64748b;cursor:not-allowed"></label></div></div>
+    <label class="inl">利用日（①ヒアリングシートから自動反映） <input id="confUseDate" type="text" value="${esc(q('利用日')?jp231Fmt_(q('利用日'),1):'')}" readonly style="background:#f1f5f9;color:#64748b;cursor:not-allowed"></label><label class="inl">利用時間（①ヒアリングシートから自動反映） <input id="confUseTime" type="text" value="${esc(q('利用時間')||'')}" readonly style="background:#f1f5f9;color:#64748b;cursor:not-allowed"></label></div></div>
   <div class="cfg"><h3>ご成約内容サマリー（テキスト出力を反映・編集可／太字・文字色を選択して変更可）</h3>
     <div class="richbar">${richToolbarHtml()}
       <button class="toolbtn" onclick="refreshSeiyakuSummary_()">🔄 テキスト出力を反映</button>
@@ -1717,7 +1718,7 @@ function renderConfirmation(){
   updatePayNote();
   const ss=document.getElementById('seiyakuSummary');
   if(ss){
-    if(cf.summaryHtml==null){ss.textContent=buildOutput(false);cf.summaryHtml=ss.innerHTML;cf.summaryAutoHtml=cf.summaryHtml;}   // #51
+    if(cf.summaryHtml==null){ss.textContent=wd267Sum_(buildOutput(false));cf.summaryHtml=ss.innerHTML;cf.summaryAutoHtml=cf.summaryHtml;}   // #51
     ss.oninput=()=>syncRichEdit_(ss);
   }
   const stfEl=document.getElementById('staffShareEdit'); if(stfEl)stfEl.oninput=()=>syncRichEdit_(stfEl);
@@ -1955,7 +1956,7 @@ document.addEventListener('input',function(e){if(e.target&&e.target.type==='date
 // renderConfirmation()は呼ばずこの2項目だけ更新する)。
 function syncConfUseDateTime_(){
   const d=document.getElementById('confUseDate'),t=document.getElementById('confUseTime');
-  if(d)d.value=q('利用日')||'';
+  if(d)d.value=q('利用日')?jp231Fmt_(q('利用日'),1):'';   // #60 曜日つき（表示専用）
   if(t)t.value=q('利用時間')||'';
 }
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.pane').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById(b.dataset.tab).classList.add('active');if(b.dataset.tab==='confirmation')syncConfUseDateTime_();});

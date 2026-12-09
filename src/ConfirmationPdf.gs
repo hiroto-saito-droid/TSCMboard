@@ -69,7 +69,7 @@ function renderLayoutHtml_(d, venueLabel) {
       '<div class="doc-title">レイアウト図 <span class="badge">【' + ce_(label) + '】</span></div>' +
       '<div class="doc-sub">' + ce_(venueLabel || '') + '</div>' +
     '</div><div class="doc-meta">会社名：' + ce_(d.company || '') + ' ／ ' + ce_(d.client || '') + ' 様' +
-      '<br>利用日：' + ce_(d.useDate || '') + '　利用時間：' + ce_(d.useTime || '') + '</div></div>' +
+      '<br>利用日：' + ce_((d.useDate ? jp231Fmt_(d.useDate, 1) : '')) + '　利用時間：' + ce_(d.useTime || '') + '</div></div>' +
       '<div class="row"><div class="imgcol"><img src="' + img + '"></div>' + memoCol + '</div></div>';
   };
 
@@ -337,7 +337,7 @@ function renderConfirmationHtml_(variant, d, venue) {
       '<tr><th class="k">会場</th><td>' + ce_(venueName) + '</td><th class="k">会場住所</th><td>' + ce_(venueAddress) + '</td></tr>' +
       '<tr><th class="k">会社名・ご担当</th><td>' + ce_(d.company || '') + ' ／ ' + ce_(d.client || '') + ' 様</td>' +
       '<th class="k">予約サイト</th><td>' + ce_(d.site || '') + '</td></tr>' +
-      '<tr><th class="k">利用日</th><td>' + ce_(d.useDate || '') + '</td><th class="k">利用時間</th><td>' + ce_(d.useTime || '') + '</td></tr>' +
+      '<tr><th class="k">利用日</th><td>' + ce_((d.useDate ? jp231Fmt_(d.useDate, 1) : '')) + '</td><th class="k">利用時間</th><td>' + ce_(d.useTime || '') + '</td></tr>' +
       '<tr><th class="k">ご利用人数</th><td colspan="3">' + ce_(d.headcount || '') + '</td></tr></table>' +
     '<div class="sec">ご成約内容サマリー</div><div class="summary">' +
       (d.summaryHtml != null ? sanitizeRichHtml_(d.summaryHtml) : wrapLines_(d.summary || '')) + '</div>' +
