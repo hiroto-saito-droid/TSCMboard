@@ -306,6 +306,7 @@ window.INITIAL_CASE_ID='<?!= initialCaseId ?>';
 :root{--ap-ink:#1d1d1f;--ap-ink2:#424245;--ap-mute:#6e6e73;--ap-line:#d2d2d7;--ap-hair:#e8e8ed;--ap-bg:#f5f5f7;--ap-blue:#0066cc;--ap-blue-hover:#0071e3;--ap-blue-tint:#f0f6fd;--ap-red:#d70015}
 body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",Meiryo,sans-serif!important;background:var(--ap-bg)!important;color:var(--ap-ink)!important;-webkit-font-smoothing:antialiased;letter-spacing:.01em}
 .top{background:#fff!important;border-bottom:1px solid var(--ap-hair)!important;padding:12px 24px!important}
+@media (min-width:1001px){.top{position:sticky!important;top:0!important;z-index:30!important}}
 .top .h1{font-size:17px!important;font-weight:600!important;color:var(--ap-ink)!important;gap:12px!important}
 .top .sub{color:var(--ap-mute)!important;font-size:12px!important}
 .sk-logo{width:92px;height:auto;color:#3a3a3c;display:block;flex-shrink:0;margin-right:4px}
@@ -482,6 +483,7 @@ body.skp-dense .cat .body{padding:2px 14px 10px!important}
 #skp-btn{position:absolute;right:24px;bottom:12px;border:1px solid var(--ap-line);background:#fff;border-radius:980px;padding:0 16px;min-height:36px;font-size:13px;cursor:pointer;color:var(--ap-ink);font-family:inherit}
 #skp-btn:hover{border-color:#86868b}
 @media (max-width:760px){#skp-btn{display:none}}
+@media (min-width:761px) and (max-width:1000px){#sk-mbar{display:flex;position:fixed;top:0;left:0;right:0;height:52px;z-index:40;background:rgba(255,255,255,.97);border-bottom:1px solid var(--ap-hair);align-items:center;gap:10px;padding:0 12px;transform:translateY(-102%);transition:transform .2s ease-out}body.sk-mbar-on #sk-mbar{transform:none}#sk-mbar .sk-logo{width:56px}#sk-mbar .sk-mt{flex:1;min-width:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sk-mbar .sk-msave{border:1px solid var(--ap-blue);background:var(--ap-blue);color:#fff;border-radius:980px;padding:0 16px;min-height:36px;font-size:13px;cursor:pointer}#sk-mbar .sk-msave[disabled]{opacity:.5}#sk-drawer .sk-tabs{display:block}.sk-logo-btn .sk-chev{display:inline-block;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid var(--ap-mute)}#sk-mbar .sk-logo-btn{min-height:44px;min-width:44px}}
 #skp-dbtn{display:block;width:calc(100% - 24px);margin:12px;border:1px solid var(--ap-line);background:#fff;border-radius:980px;min-height:44px;font-size:14px;cursor:pointer;color:var(--ap-ink)}
 #skp-panel{position:fixed;top:0;right:0;bottom:0;width:340px;max-width:90vw;background:#fff;border-left:1px solid var(--ap-hair);z-index:900;transform:translateX(102%);transition:transform .28s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column}
 body.skp-open #skp-panel{transform:none}
@@ -648,7 +650,7 @@ body.skp-open #skp-shade{opacity:1;pointer-events:auto}
     else if (st.parentNode) st.parentNode.removeChild(st);
   }
   var vIdx = 0;
-  function topH(){ if (window.innerWidth <= 760) return 52; var t = document.querySelector('.top'); return t ? Math.round(t.getBoundingClientRect().height) : 0; }
+  function topH(){ if (window.innerWidth <= 1000) return 52; var t = document.querySelector('.top'); return t ? Math.round(t.getBoundingClientRect().height) : 0; }
   // #209 セクションを選んだときだけ、そのセクションを横から出す（入力で中身が描き直されるたびには動かさない）
   function skAnim(el){ try { if (!el || !el.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return; el.animate([{ opacity: 0, transform: 'translateX(12px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' }); } catch (e) {} }
   function go(i){
@@ -714,7 +716,7 @@ body.skp-open #skp-shade{opacity:1;pointer-events:auto}
     m.querySelector('.sk-msave').addEventListener('click', function(){ var s = document.getElementById('saveCaseBtn'); if (s) s.click(); });
     document.body.appendChild(m);
     var tick = false;
-    window.addEventListener('scroll', function(){ if (tick) return; tick = true; requestAnimationFrame(function(){ tick = false; var t = document.querySelector('.top'), lim = t ? t.offsetTop + t.offsetHeight : 200; document.body.classList.toggle('sk-mbar-on', window.innerWidth <= 760 && window.pageYOffset > lim); }); }, { passive: true });
+    window.addEventListener('scroll', function(){ if (tick) return; tick = true; requestAnimationFrame(function(){ tick = false; var t = document.querySelector('.top'), lim = t ? t.offsetTop + t.offsetHeight : 200; document.body.classList.toggle('sk-mbar-on', window.innerWidth <= 1000 && window.pageYOffset > lim); }); }, { passive: true });
   }
   function shell(){
     if (document.getElementById('sk-drawer')) return;
