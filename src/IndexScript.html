@@ -2098,7 +2098,8 @@ function hk259Schema_(){
   const i=base.items.findIndex(it=>it.item==='見積書URL');
   const moved=i>-1?base.items.splice(i):[];
   // #263 見積書URLは①基本内容の元の位置に戻す（引継ぎには見積書作成希望 あり/なし だけ）
-  {const q=moved.findIndex(it=>it.item==='見積書URL');if(q>-1)base.items.push(moved.splice(q,1)[0]);}
+  // #264 利用事例共有・ロゴ事例も①基本内容へ（予約システム→ボードの反映先。項目名＝キーは変えない）
+  ['見積書URL','利用事例共有','ロゴ事例'].forEach(n=>{const q=moved.findIndex(it=>it.item===n);if(q>-1)base.items.push(moved.splice(q,1)[0]);});
   const take=(name,def)=>{const k=moved.findIndex(it=>it.item===name);if(k>-1)return moved.splice(k,1)[0];
     for(const s of HEARING){const j=s.items.findIndex(it=>it.item===name);if(j>-1)return s.items.splice(j,1)[0];}
     return hk259Mk_(def);};
