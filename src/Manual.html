@@ -6,494 +6,388 @@
 <title>TSCMボード操作マニュアル</title>
 <style>
 :root{
-  --paper:#F6F4EE; --surface:#FFFFFF; --ink:#1C2B33; --ink-soft:#5B6B72;
-  --accent:#2B6777; --accent-strong:#184652; --tint:#E7EEEC; --tint2:#EFEBDF;
-  --line:#DAD5C8; --amber:#A8672B; --amber-tint:#F3E6D4; --caution:#9B3B33; --caution-tint:#F3E1DE;
-  --mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
-  --sans: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic Medium", "Noto Sans JP", sans-serif;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --paper:#171B1E; --surface:#1E2428; --ink:#E9E6DD; --ink-soft:#9BA8AC;
-    --accent:#6FB6C4; --accent-strong:#8FD0DC; --tint:#212B2E; --tint2:#232821;
-    --line:#2C3438; --amber:#D79A5C; --amber-tint:#2E2620; --caution:#D48176; --caution-tint:#2E201F;
-  }
-}
-:root[data-theme="dark"]{
-  --paper:#171B1E; --surface:#1E2428; --ink:#E9E6DD; --ink-soft:#9BA8AC;
-  --accent:#6FB6C4; --accent-strong:#8FD0DC; --tint:#212B2E; --tint2:#232821;
-  --line:#2C3438; --amber:#D79A5C; --amber-tint:#2E2620; --caution:#D48176; --caution-tint:#2E201F;
+  --ink:#1d1d1f; --ink2:#424245; --ink3:#6e6e73; --paper:#ffffff; --parch:#f5f5f7; --line:#d2d2d7; --line2:#e8e8ed;
+  --blue:#0066cc; --red:#b3261e; --red-bg:#fbeeee;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;
+  --mono:ui-monospace,"SF Mono",Consolas,monospace;
 }
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15.5px;line-height:1.8;-webkit-font-smoothing:antialiased}
-::selection{background:var(--accent);color:var(--surface)}
-a{color:var(--accent-strong)}
-h1,h2,h3{text-wrap:balance;font-weight:800;margin:0;color:var(--ink)}
-p{margin:0 0 .9em}
-.eyebrow{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-strong);font-weight:600}
-.shell{display:flex;max-width:1280px;margin:0 auto}
-.rail{position:sticky;top:0;align-self:flex-start;width:236px;flex:none;height:100vh;overflow-y:auto;padding:34px 14px 34px 28px;border-right:1px solid var(--line);scrollbar-width:thin}
-.rail .mark{font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--ink-soft);margin-bottom:22px;display:block}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.75;-webkit-font-smoothing:antialiased}
+a{color:var(--blue)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
+p{margin:0 0 16px}
+.shell{display:flex;max-width:1200px;margin:0 auto}
+.rail{position:sticky;top:0;align-self:flex-start;width:232px;flex:none;height:100vh;overflow-y:auto;padding:32px 16px 32px 24px;border-right:1px solid var(--line2)}
+.rail .mark{display:block;font-size:13px;font-weight:600;color:var(--ink);margin-bottom:16px}
 .rail nav{display:flex;flex-direction:column;gap:2px}
-.rail a{display:flex;gap:10px;align-items:baseline;text-decoration:none;color:var(--ink-soft);font-size:13px;padding:7px 10px;border-radius:7px;transition:background .15s,color .15s}
-.rail a .num{font-family:var(--mono);font-size:11px;color:var(--ink-soft);flex:none;width:1.6em}
-.rail a:hover{background:var(--tint);color:var(--ink)}
-.rail a.active{background:var(--tint);color:var(--accent-strong);font-weight:700}
-.rail a.active .num{color:var(--accent-strong)}
+.rail a{display:flex;gap:10px;align-items:center;min-height:36px;text-decoration:none;color:var(--ink2);font-size:14px;padding:6px 10px;border-radius:8px}
+.rail a .n{font-family:var(--mono);font-size:12px;color:var(--ink3);min-width:2.6em;white-space:nowrap;flex:none}
+.rail a:hover{background:var(--parch)}
+.rail a.on{background:var(--parch);color:var(--ink);font-weight:600}
 .mnav{display:none}
 main{flex:1;min-width:0}
-.slide{padding:64px 56px;border-bottom:1px solid var(--line);scroll-margin-top:20px}
-.slide.tint{background:var(--tint)}
-.slide-head{display:flex;gap:22px;align-items:baseline;margin-bottom:28px}
-.slide-head .num{font-family:var(--mono);font-size:15px;color:var(--accent);font-weight:600;flex:none}
-.slide-head h2{font-size:26px}
-.slide-sub{color:var(--ink-soft);font-size:14px;margin:-18px 0 28px}
-.slide-body{max-width:640px}
-.slide-body.wide{max-width:820px}
-.cover{padding:88px 56px 64px;border-bottom:1px solid var(--line)}
-.cover .eyebrow{margin-bottom:18px}
-.cover h1{font-size:42px;max-width:14em;letter-spacing:-.01em}
-.cover .lede{font-size:16.5px;color:var(--ink-soft);max-width:34em;margin-top:18px}
-.cover .meta{display:flex;gap:28px;flex-wrap:wrap;margin-top:34px;padding-top:22px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink-soft)}
-.cover .meta b{color:var(--ink);font-weight:700;display:block;font-size:13px;margin-bottom:2px}
-.toc-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:820px}
-.toc-card{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;background:var(--surface);border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink);transition:border-color .15s,transform .15s}
-.toc-card:hover{border-color:var(--accent);transform:translateY(-1px)}
-.toc-card .num{font-family:var(--mono);color:var(--accent);font-weight:700;font-size:14px;flex:none}
-.toc-card .t{font-weight:700;font-size:14.5px}
-.toc-card .d{color:var(--ink-soft);font-size:12.5px;margin-top:2px}
-.quicklinks{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
-.qlink{display:flex;flex-direction:column;gap:3px;padding:13px 17px;background:var(--surface);border:1px solid var(--line);border-radius:10px;text-decoration:none;min-width:190px;transition:border-color .15s,transform .15s}
-.qlink:hover{border-color:var(--accent);transform:translateY(-1px)}
-.qlabel{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-strong)}
-.qname{font-size:13.5px;font-weight:700;color:var(--ink)}
-.qnote{font-size:11.5px;color:var(--ink-soft);margin-top:10px}
-.steps{list-style:none;margin:0;padding:0;counter-reset:step;display:flex;flex-direction:column;gap:18px}
-.steps li{counter-increment:step;position:relative;padding-left:40px}
-.steps li::before{content:counter(step);position:absolute;left:0;top:-1px;font-family:var(--mono);font-weight:700;font-size:13px;color:var(--accent-strong);width:28px;height:28px;border:1.5px solid var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center}
-.steps b{display:block;font-weight:700;margin-bottom:2px}
-.steps .note{color:var(--ink-soft);font-size:13.5px}
-.callout{display:flex;gap:12px;padding:14px 16px;border-radius:10px;margin:18px 0;font-size:14px}
-.callout .ic{font-family:var(--mono);font-weight:700;font-size:11px;letter-spacing:.08em;flex:none;padding-top:2px}
-.callout.tip{background:var(--amber-tint);color:var(--ink)} .callout.tip .ic{color:var(--amber)}
-.callout.caution{background:var(--caution-tint);color:var(--ink)} .callout.caution .ic{color:var(--caution)}
-.callout.admin{background:var(--tint2);color:var(--ink);border:1px dashed var(--ink-soft)} .callout.admin .ic{color:var(--ink-soft)}
-.mockrow{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
-.chip{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:800;padding:6px 13px;border-radius:20px;font-family:var(--sans);white-space:nowrap}
-.chip.save{background:#16a34a1f;color:#0e6b3a;border:1.5px solid #16a34a}
-.chip.load{background:#7c3aed1f;color:#5b21b6;border:1.5px solid #7c3aed}
-.chip.url{background:#0ea5e91f;color:#075985;border:1.5px solid #0ea5e9}
-.chip.status{background:#64748b1f;color:#334155;border:1.5px solid #64748b}
-.chip.reg{background:#db27771f;color:#9d174d;border:1.5px solid #db2777}
-:root:not([data-theme="light"]) .chip.save,:root[data-theme="dark"] .chip.save{color:#8CE0A8}
-:root:not([data-theme="light"]) .chip.load,:root[data-theme="dark"] .chip.load{color:#CBB4FF}
-:root:not([data-theme="light"]) .chip.url,:root[data-theme="dark"] .chip.url{color:#8FDBFF}
-:root:not([data-theme="light"]) .chip.status,:root[data-theme="dark"] .chip.status{color:#D6DDE3}
-:root:not([data-theme="light"]) .chip.reg,:root[data-theme="dark"] .chip.reg{color:#F4B8D6}
-.mockup-label{font-size:11px;color:var(--ink-soft);margin-bottom:8px;font-family:var(--mono);letter-spacing:.06em;font-weight:600;text-transform:uppercase}
-.tabmock{display:flex;gap:4px;margin:16px 0;border-bottom:1px solid var(--line)}
-.tabmock span{font-size:13px;font-weight:700;padding:8px 14px;color:var(--ink-soft)}
-.tabmock span.on{color:var(--accent-strong);border-bottom:2px solid var(--accent-strong)}
-.example{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;font-family:var(--mono);font-size:12px;line-height:1.7;white-space:pre-wrap;overflow-x:auto;color:var(--ink-soft);margin:10px 0 18px}
-.example b{color:var(--ink);font-weight:700}
-.field-table{width:100%;border-collapse:collapse;font-size:13.5px;margin:10px 0 20px}
-.field-table th,.field-table td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
-.field-table th{font-size:11px;color:var(--ink-soft);letter-spacing:.05em;text-transform:uppercase;font-weight:700}
-.field-table td.k{font-weight:700;width:26%}
-.field-table td.v{color:var(--ink-soft)}
-.flow{display:flex;align-items:stretch;gap:6px;margin:18px 0;flex-wrap:wrap}
-.flow-step{flex:1;min-width:130px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:13px 15px}
-.flow-step .fnum{font-family:var(--mono);font-size:10px;color:var(--accent-strong);letter-spacing:.08em;text-transform:uppercase;margin-bottom:5px;font-weight:700}
-.flow-step .flabel{font-size:13px;font-weight:700;line-height:1.4}
-.flow-arrow{display:flex;align-items:center;justify-content:center;width:22px;color:var(--ink-soft);font-size:16px;flex:none}
-@media (max-width:700px){.flow{flex-direction:column}.flow-arrow{width:auto;height:18px;transform:rotate(90deg)}}
-.urlbox-mock{display:flex;gap:8px;align-items:center;background:var(--surface);border:1.5px solid var(--accent);border-radius:8px;padding:10px 12px;max-width:460px;margin:16px 0;box-shadow:0 2px 10px rgba(0,0,0,.06)}
-.urlbox-mock input{flex:1;border:1px solid var(--line);border-radius:5px;padding:6px 8px;font-size:11.5px;font-family:var(--mono);background:var(--tint);color:var(--ink-soft);min-width:0}
-.urlbox-mock .x{color:var(--ink-soft);font-size:16px;flex:none}
-.appframe{background:#0f172a;border-radius:10px;padding:16px 18px;margin:16px 0;color:#e2e8f0;font-size:12.5px}
-.appframe .cap{font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:#64748b;text-transform:uppercase;margin-bottom:10px;font-weight:700}
-.appframe .fr{display:grid;grid-template-columns:132px 1fr;gap:10px;padding:7px 0;border-bottom:1px dashed #1e293b;align-items:center}
-.appframe .fr:last-child{border-bottom:none}
-.appframe .fr .flbl{font-weight:700;color:#e2e8f0}
-.appframe .fr .fval{color:#93c5fd;background:#111827;border:1px solid #334155;border-radius:6px;padding:4px 10px;display:inline-block;font-size:11.5px}
-.appframe .fr.new .fval{color:#fca5a5;border-color:#7f1d1d}
-.appframe .fr.new .flbl{color:#fca5a5}
-.appframe-pair{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
-.appframe-pair>div{flex:1;min-width:230px}
-.appframe-pair .arrowmid{display:flex;align-items:center;color:var(--ink-soft);font-size:20px;padding-top:40px}
-.sheet-mock{width:100%;border-collapse:collapse;font-size:12px;margin:14px 0;border:1px solid var(--line)}
-.sheet-mock th{background:var(--tint);color:var(--ink);font-weight:700;padding:6px 10px;border:1px solid var(--line);text-align:left;font-size:11px}
-.sheet-mock td{padding:6px 10px;border:1px solid var(--line);color:var(--ink-soft)}
-.sheet-mock tr.new-row td{background:var(--amber-tint);color:var(--ink);font-style:italic}
-.status-legend{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
-.status-legend span{font-size:12.5px;font-weight:700;padding:5px 13px;border-radius:20px}
-.cond-table{width:100%;border-collapse:collapse;font-size:13.5px;margin:14px 0}
-.cond-table th,.cond-table td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left}
-.cond-table th{font-size:11px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.05em}
-.cond-table code{font-family:var(--mono);font-size:12px;background:var(--tint);padding:2px 6px;border-radius:5px;color:var(--accent-strong)}
-.closing{padding:70px 56px 90px;text-align:left}
-.closing h2{font-size:26px;margin-bottom:14px}
-.contact-card{display:flex;gap:22px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px 26px;margin-top:22px;max-width:640px}
-.contact-card div b{display:block;font-size:12px;color:var(--ink-soft);font-weight:700;margin-bottom:4px}
-.contact-card div span{font-size:14px}
-footer.foot{padding:26px 56px 40px;color:var(--ink-soft);font-size:12px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+section{padding:56px 48px;border-bottom:1px solid var(--line2);scroll-margin-top:16px}
+section.alt{background:var(--parch)}
+.head{display:flex;gap:16px;align-items:baseline;margin-bottom:24px}
+.head .n{font-family:var(--mono);font-size:14px;color:var(--ink3);flex:none}
+.head h2{font-size:28px;line-height:1.3}
+.lead{color:var(--ink2);font-size:16px;max-width:44em;margin:-8px 0 24px}
+.body{max-width:820px}
+h3{font-size:19px;margin:32px 0 12px}
+.cover{padding:72px 48px 56px}
+.cover .kicker{font-size:14px;color:var(--ink3);margin-bottom:12px}
+.cover h1{font-size:44px;line-height:1.15;letter-spacing:-.02em}
+.cover .lede{font-size:18px;color:var(--ink2);max-width:36em;margin-top:16px}
+.cover .meta{display:flex;gap:32px;flex-wrap:wrap;margin-top:32px;padding-top:24px;border-top:1px solid var(--line2);font-size:14px;color:var(--ink3)}
+.cover .meta b{display:block;color:var(--ink);font-weight:600;font-size:14px}
+.new{border:1px solid var(--line);border-radius:12px;padding:16px 24px;margin-top:32px;max-width:820px;background:var(--paper)}
+.new h3{margin:0 0 8px;font-size:16px}
+.new ul{margin:0;padding-left:20px;color:var(--ink2);font-size:15px}
+.toc{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-width:820px}
+.toc a{display:flex;gap:16px;align-items:flex-start;min-height:44px;padding:16px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--ink);background:var(--paper)}
+.toc a:hover{border-color:var(--ink3)}
+.toc .n{font-family:var(--mono);font-size:13px;color:var(--ink3);flex:none;padding-top:2px}
+.toc .t{font-weight:600;font-size:15px}
+.toc .d{color:var(--ink3);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:8px 0 24px;background:var(--paper)}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line2);vertical-align:top}
+th{font-size:13px;color:var(--ink3);font-weight:600;border-bottom:1px solid var(--line)}
+td.k{font-weight:600;width:28%;color:var(--ink)}
+td{color:var(--ink2)}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.steps{list-style:none;margin:0 0 24px;padding:0;counter-reset:s;display:flex;flex-direction:column;gap:16px}
+.steps li{counter-increment:s;position:relative;padding-left:40px;color:var(--ink2)}
+.steps li::before{content:counter(s);position:absolute;left:0;top:0;width:28px;height:28px;border:1px solid var(--ink);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:var(--ink)}
+.steps b{display:block;color:var(--ink);font-weight:600}
+.note{border-left:2px solid var(--ink);padding:8px 16px;margin:16px 0 24px;font-size:15px;color:var(--ink2);background:var(--paper)}
+.note.warn{border-left-color:var(--red);background:var(--red-bg);color:var(--ink)}
+.note b{color:var(--ink)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 16px}
+.btn{display:inline-flex;align-items:center;min-height:32px;padding:4px 14px;border-radius:980px;font-size:14px;border:1px solid var(--line);color:var(--ink);background:var(--paper);white-space:nowrap}
+.btn.p{background:var(--blue);border-color:var(--blue);color:#fff}
+.grp{font-size:13px;color:var(--ink3);margin:16px 0 0}
+.ex{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px;font-family:var(--mono);font-size:13px;line-height:1.75;white-space:pre-wrap;overflow-x:auto;color:var(--ink2);margin:8px 0 24px}
+.ex .h{color:var(--ink);font-weight:600}
+.cap{font-size:13px;color:var(--ink3);margin:16px 0 4px}
+.closing{padding:56px 48px 72px}
+footer{padding:24px 48px 40px;color:var(--ink3);font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
 @media (max-width:900px){
   .rail{display:none}
-  .mnav{display:flex;overflow-x:auto;gap:4px;position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line);padding:10px 12px;-webkit-overflow-scrolling:touch}
-  .mnav a{flex:none;font-size:12px;font-weight:700;color:var(--ink-soft);text-decoration:none;padding:6px 12px;border-radius:20px;border:1px solid var(--line);font-family:var(--mono)}
-  .mnav a.active{color:var(--accent-strong);border-color:var(--accent-strong);background:var(--tint)}
-  .slide,.cover,.closing{padding:40px 20px}
-  .toc-grid{grid-template-columns:1fr}
-  .cover h1{font-size:30px}
-  footer.foot{padding:20px}
+  .mnav{display:flex;overflow-x:auto;gap:8px;position:sticky;top:0;z-index:5;background:rgba(255,255,255,.96);border-bottom:1px solid var(--line2);padding:8px 12px;-webkit-overflow-scrolling:touch}
+  .mnav a{flex:none;display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:var(--ink2);text-decoration:none;padding:0 16px;border-radius:980px;border:1px solid var(--line)}
+  .mnav a.on{color:#fff;background:var(--ink);border-color:var(--ink)}
+  section,.cover,.closing{padding:40px 16px;scroll-margin-top:72px}
+  .toc{grid-template-columns:1fr}
+  .cover h1{font-size:32px}
+  .head h2{font-size:24px}
+  td.k{width:36%}
+  footer{padding:24px 16px}
 }
 </style>
 </head>
 <body>
-<div class="mnav" id="mnav"></div>
+<nav class="mnav" id="mnav" aria-label="目次"></nav>
 <div class="shell">
   <aside class="rail">
-    <span class="mark">TSCMBOARD / MANUAL</span>
-    <nav id="railnav"></nav>
+    <span class="mark">TSCMボード 操作マニュアル</span>
+    <nav id="railnav" aria-label="目次"></nav>
   </aside>
   <main>
 
-    <section class="cover" id="cover">
-      <span class="eyebrow">操作マニュアル</span>
-      <h1>TSCMボード<br>操作方法</h1>
-      <p class="lede">TIMESHARINGシリーズ全会場向けの汎用案件管理ボード。会場はマスタ選択式ではなく自由入力。標準オプション（スペース延長・ゴミ処理・飲み放題・維持管理費）は全会場共通マスタから読込、会場固有のオプションは自由記述で対応します。</p>
+    <section class="cover" id="cover" data-l="表紙">
+      <p class="kicker">TSCMボード 操作マニュアル（2026年12月8日 更新）</p>
+      <h1>TSCMボードの使い方</h1>
+      <p class="lede">TIME SHARING シリーズ全会場の案件を、①ヒアリングシート・②レイアウト・③利用確認書の3つのタブで管理します。会場名と住所は案件ごとに入力します。出力する文面と利用確認書の共有リンクは、GPCMボードと同じ形です。</p>
       <div class="meta">
-        <div><b>対象</b>株式会社あどばる タイムシェアリング事業部 営業スタッフ</div>
-        <div><b>対応会場</b>TIMESHARINGシリーズ全会場（会場名は都度自由入力）</div>
-        <div><b>アクセス</b>adval.jpドメイン内の全スタッフ</div>
+        <div><b>対象</b>タイムシェアリング事業部 営業スタッフ</div>
+        <div><b>対応会場</b>TIME SHARING シリーズ全会場</div>
+        <div><b>開ける人</b>adval.jp の社内アカウントのみ</div>
       </div>
-      <div class="quicklinks">
-        <a class="qlink" href="https://script.google.com/a/macros/adval.jp/s/AKfycbxPRYx_2qBpq5OTJL7x8iZcseYcjp38jbNGDpxaV5CVjU_q_EhQGAVZzAP2LnfMId_Jig/exec" target="_blank" rel="noopener"><span class="qlabel">本番URL</span><span class="qname">TSCMボードを開く</span></a>
-        <a class="qlink" href="https://docs.google.com/spreadsheets/d/1g9Nrqdo33DCV0a-RufiQxFteW_y0lw525Tvj2GxlAJ0/edit" target="_blank" rel="noopener"><span class="qlabel">スプレッドシート</span><span class="qname">TSCM_共通マスタ（標準オプション・よく使う会場・ヒアリング項目・共有事項テンプレ）</span></a>
-        <a class="qlink" href="https://docs.google.com/spreadsheets/d/1zRRDTTt9luoiH5Za8ooi00AOBC-bJwNMeWI4jGYfD60/edit" target="_blank" rel="noopener"><span class="qlabel">スプレッドシート</span><span class="qname">TSCM_管理システム（案件データ）</span></a>
-        <a class="qlink" href="https://script.google.com/a/macros/adval.jp/s/AKfycbxfR4vizGe9ktflH2NbumISq6E-PdQ-jO2IlJzw-Op6mWO4Y536b39neNNfA5RxprkT/exec?page=manual" target="_blank" rel="noopener"><span class="qlabel">姉妹ボード・操作マニュアル</span><span class="qname">GPCMボード（グレイドパーク・ARGO計14会場向け）を開く</span></a>
-      </div>
-      <p class="qnote">※いずれもadval.jpドメインアカウントでのログインが必要です。</p>
-    </section>
-
-    <section class="slide" id="toc">
-      <div class="slide-head"><span class="num">目次</span><h2>このマニュアルの内容</h2></div>
-      <div class="toc-grid">
-        <a class="toc-card" href="#basics"><span class="num">00</span><div><div class="t">まず知っておきたい基本操作</div><div class="d">保存・読み込み・削除・ステータス</div></div></a>
-        <a class="toc-card" href="#s1"><span class="num">01</span><div><div class="t">会場の入力とよく使う会場登録</div><div class="d">自由入力＋再利用リスト</div></div></a>
-        <a class="toc-card" href="#s2"><span class="num">02</span><div><div class="t">複数会場・日程の比較検討</div><div class="d">同一案件内での追加・切替</div></div></a>
-        <a class="toc-card" href="#s3"><span class="num">03</span><div><div class="t">標準オプションと会場固有オプション（あり/なし）</div><div class="d">維持管理費の自動計算</div></div></a>
-        <a class="toc-card" href="#s4"><span class="num">04</span><div><div class="t">レイアウトの追加方法</div><div class="d">画像アップロードとPDF反映</div></div></a>
-        <a class="toc-card" href="#s5"><span class="num">05</span><div><div class="t">利用確認書とPDF発行</div><div class="d">スタッフ用／サイン用の作り分け</div></div></a>
-        <a class="toc-card" href="#s6"><span class="num">06</span><div><div class="t">テキスト出力</div><div class="d">案件内容の書き出し（控え用）</div></div></a>
-        <a class="toc-card" href="#s7"><span class="num">07</span><div><div class="t">URL発行と案件の共有</div><div class="d">担当引き継ぎ・複数人確認</div></div></a>
-        <a class="toc-card" href="#s8"><span class="num">08</span><div><div class="t">取り扱い上の注意</div><div class="d">個人情報・共有範囲について</div></div></a>
-        <a class="toc-card" href="#extra"><span class="num">EX</span><div><div class="t">スプレッドシート上での項目追加</div><div class="d">基本は管理者対応・参考情報</div></div></a>
+      <div class="new">
+        <h3>12月8日の変更点</h3>
+        <ul>
+          <li>本予約サマリーの並びと見出しを GPCMボードと同じにしました（【利用オプション】【ケータリング詳細】【持込詳細】【会場利用備考】【飲食提供備考】）。</li>
+          <li>本予約サマリー・最終確定・前日共有の末尾に「■前日共有リンク」が自動で入ります。</li>
+          <li>③利用確認書に「共有リンク（当日スタッフ閲覧用）」を追加しました。</li>
+          <li>お茶・水（ペットボトル24本入り）のケース数を、運営側オプションで選べるようにしました（最大10ケース）。</li>
+          <li>利用確認書とレイアウト図のPDFは、ドライブのリンクを開かず、そのままパソコンに保存されるようにしました。</li>
+        </ul>
       </div>
     </section>
 
-    <section class="slide" id="basics">
-      <div class="slide-head"><span class="num">00</span><h2>まず知っておきたい基本操作</h2></div>
-      <p class="slide-sub">画面右上に常時表示されている3つのボタンです。すべての操作の起点になります。</p>
-      <div class="slide-body wide">
-        <div class="mockup-label">画面右上のヘッダ（実際の表示）</div>
-        <div class="mockrow">
-          <span class="chip status">● ステータス未設定</span>
-          <span class="chip" style="background:#f59e0b26;color:#9a5804">🆕 新規案件</span>
-          <span class="chip save">💾 保存</span>
-          <span class="chip load">📂 読み込み</span>
-          <span class="chip url">🔗 URL出力</span>
-        </div>
-        <table class="field-table">
+    <section id="toc" data-l="目次">
+      <div class="head"><span class="n">目次</span><h2>このマニュアルの内容</h2></div>
+      <div class="toc">
+        <a href="#s0"><span class="n">00</span><div><div class="t">基本操作</div><div class="d">保存・読み込み・ステータス・表示設定</div></div></a>
+        <a href="#s1"><span class="n">01</span><div><div class="t">会場の入力と登録</div><div class="d">会場名・住所、よく使う会場</div></div></a>
+        <a href="#s2"><span class="n">02</span><div><div class="t">複数の会場・日程</div><div class="d">比較検討、内容のコピー</div></div></a>
+        <a href="#s3"><span class="n">03</span><div><div class="t">①ヒアリングシートの項目</div><div class="d">お茶・水のケース数を含む</div></div></a>
+        <a href="#s4"><span class="n">04</span><div><div class="t">テキスト出力と本予約サマリー</div><div class="d">並び順と出力例</div></div></a>
+        <a href="#s5"><span class="n">05</span><div><div class="t">②レイアウト</div><div class="d">レイアウト図とPDF</div></div></a>
+        <a href="#s6"><span class="n">06</span><div><div class="t">③利用確認書とPDF</div><div class="d">追加料金・お支払い・PDF</div></div></a>
+        <a href="#s7"><span class="n">07</span><div><div class="t">共有リンク</div><div class="d">当日スタッフへの共有</div></div></a>
+        <a href="#s8"><span class="n">08</span><div><div class="t">案件のURLと取り扱いの注意</div><div class="d">引き継ぎ・個人情報</div></div></a>
+        <a href="#ex"><span class="n">EX</span><div><div class="t">スプレッドシートでの項目追加</div><div class="d">管理者向けの参考</div></div></a>
+      </div>
+    </section>
+
+    <section class="alt" id="s0" data-l="基本操作">
+      <div class="head"><span class="n">00</span><h2>基本操作</h2></div>
+      <p class="lead">画面上部のボタンから、案件の作成・保存・呼び出しを行います。</p>
+      <div class="body">
+        <div class="btns"><span class="btn">新規案件</span><span class="btn p">保存</span><span class="btn">読み込み</span><span class="btn">URL出力</span><span class="btn">表示設定</span><span class="btn">操作ガイド</span></div>
+        <div class="tw"><table>
           <tr><th>ボタン</th><th>できること</th></tr>
-          <tr><td class="k">🆕 新規案件</td><td class="v">確認ダイアログの後、現在の入力内容をすべて破棄して白紙の新規案件を開始します。別のお客様・会場の案件を新しく作りたいときに使います（保存済みの案件データ自体は消えません）。</td></tr>
-          <tr><td class="k">💾 保存</td><td class="v">今開いている案件の入力内容を保存します。初回保存時にID(caseId)が自動発行され、以後は同じボタンで上書き保存になります。</td></tr>
-          <tr><td class="k">📂 読み込み</td><td class="v">保存済みの案件を一覧から呼び出します。会社名・担当者・会場名で検索可能。一覧の🗑ボタンから完全削除もできます。</td></tr>
-          <tr><td class="k">🔗 URL出力</td><td class="v">今の案件専用のURLを発行してクリップボードにコピーします（未保存なら自動保存してから発行）。</td></tr>
-        </table>
-        <div class="mockup-label">ステータスの選択肢（①ヒアリングシート内に「ステータス」項目がある場合に連動）</div>
-        <div class="status-legend">
-          <span style="background:#0ea5e926;color:#0a86bd">問合せ</span>
-          <span style="background:#d9770626;color:#9a5804">仮予約</span>
-          <span style="background:#f43f5e26;color:#c22945">本予約</span>
-          <span style="background:#64748b26;color:#586170">失注</span>
-          <span style="background:#8b5cf626;color:#6f3fd6">見積確定</span>
-        </div>
-        <p class="slide-sub" style="margin:0">ヒアリングシート内の「ステータス」を変更すると、ヘッダのピルも自動で連動して色・文言が切り替わります。</p>
-        <div class="callout tip" style="margin-top:18px"><span class="ic">POINT</span><div>①ヒアリングシートの先頭には「META」区分があり、<b style="color:var(--ink)">会社名・担当者・予約サイト・営業担当</b>（顧客情報）を入力します。META区分には、上部の会場バーで入力した<b style="color:var(--ink)">会場名も自動で表示</b>され、常にどの案件の顧客情報かが分かるようになっています。</div></div>
+          <tr><td class="k">新規案件</td><td>確認のあと、いま開いている入力内容を閉じて白紙の案件を始めます。保存済みの案件は消えません。</td></tr>
+          <tr><td class="k">保存</td><td>いまの案件を保存します。初めて保存したときに案件IDが付き、以後は上書き保存になります。<b>自動保存はありません。</b>入力したら保存を押してください。</td></tr>
+          <tr><td class="k">読み込み</td><td>保存済みの案件を一覧から開きます。会社名・担当者・会場名で探せます。一覧の削除ボタンで案件を消せます（元に戻せません）。</td></tr>
+          <tr><td class="k">URL出力</td><td>この案件を直接開くURLを出してコピーします。未保存なら先に保存します。</td></tr>
+          <tr><td class="k">表示設定</td><td>セクションの色、表示のしかた（セクションごと／全体）、文字の大きさ、詰め方を変えます。この端末・このブラウザだけに保存され、ほかの人の画面は変わりません。</td></tr>
+          <tr><td class="k">操作ガイド</td><td>操作ガイドのPDFと動画を開きます。</td></tr>
+        </table></div>
+        <h3>ステータス</h3>
+        <p>①ヒアリングシートの「ステータス」は「問合せ・自己仮・仮予約・本予約・失注・見積確定」から選びます。<b>「本予約」にすると</b>、テキスト出力の「成約報告・最終確定・前日共有」のボタンが出ます。</p>
+        <div class="note">PCでは、①ヒアリングシートを区分ごとに1画面ずつ表示します（表示設定で「全体」にすると1ページで続けて表示）。「前のセクション」「次のセクション」で移動します。スマホでは、左上のロゴから目次を開いて区分やタブを選べます。</div>
       </div>
     </section>
 
-    <section class="slide tint" id="s1">
-      <div class="slide-head"><span class="num">01</span><h2>会場の入力とよく使う会場登録</h2></div>
-      <p class="slide-sub">GPCMボード（グレイドパーク専用）と異なり、TSCMボードは対象会場が非常に多いため、会場名・会場住所は<b style="color:var(--ink)">自由入力</b>です。よく使う会場は登録しておくと、次回から選ぶだけで済みます。</p>
-      <div class="slide-body wide">
-        <div class="mockup-label">画面上部「検討中の会場/日程」バー（実際の表示）</div>
-        <div class="mockrow">
-          <span class="chip reg">会場名：入力欄</span>
-          <span class="chip reg">▼ 登録済み会場から選ぶ</span>
-          <span class="chip reg">会場住所：入力欄</span>
-          <span class="chip reg">＋この会場を登録</span>
-        </div>
+    <section id="s1" data-l="会場の入力">
+      <div class="head"><span class="n">01</span><h2>会場の入力と登録</h2></div>
+      <p class="lead">TSCMボードは会場数が多いため、会場名と会場住所は案件ごとに入力します。よく使う会場は登録しておくと、次から選ぶだけで入ります。</p>
+      <div class="body">
         <ol class="steps">
-          <li><b>登録済みの会場は「▼ 登録済み会場から選ぶ」で選ぶ</b><span class="note">会場名欄のすぐ右にある選択式(プルダウン)です。選ぶと会場名・（住所が未入力なら）住所も自動で入ります。</span></li>
-          <li><b>候補にない会場は会場名欄に直接入力する</b><span class="note">入力し始めると同じ候補が入力補完（datalist）としても表示されます。候補にない会場名もそのまま自由入力できます。</span></li>
-          <li><b>会場住所を入力する</b><span class="note">プルダウン・候補から会場名を選んだ場合、住所欄が空欄であれば自動で補完されます。手入力で上書きも可能です。</span></li>
-          <li><b>よく登場する会場は「＋この会場を登録」を押す</b><span class="note">確認ダイアログの後、「よく使う会場」スプレッドシートに会場名・住所・登録日時・登録者が記録されます。同名の会場が既にあれば住所が更新されます。次回から「▼ 登録済み会場から選ぶ」に表示されます。</span></li>
+          <li><b>登録済みの会場は「登録済み会場から選ぶ」で選ぶ</b>会場名欄の右のプルダウンです。選ぶと会場名と、住所が空なら住所も入ります。</li>
+          <li><b>登録が無い会場は会場名欄に入力する</b>入力を始めると候補も出ます。候補に無い名前もそのまま入力できます。</li>
+          <li><b>会場住所を入力する</b>候補から選んだときは自動で入ります。手で直すこともできます。</li>
+          <li><b>よく使う会場は「＋この会場を登録」を押す</b>「よく使う会場」シートに会場名・住所・登録日時・登録者が残ります。同じ名前があれば住所を更新します。</li>
         </ol>
-        <div class="callout tip"><span class="ic">POINT</span><div>会場マスタを事前に用意する必要はありません。案件ごとに自由入力し、よく使う会場だけ登録しておけば、次回以降の入力が楽になります。</div></div>
-        <div class="callout caution"><span class="ic">注意</span><div>会場名・会場住所は自由入力のため、入力内容は画面表示時に必ずエスケープ処理されます（HTMLタグ等を入力しても実行されません）。それでも、実在しない/悪意ある文字列を入力しないようご協力ください。</div></div>
       </div>
     </section>
 
-    <section class="slide" id="s2">
-      <div class="slide-head"><span class="num">02</span><h2>複数会場・日程の比較検討</h2></div>
-      <p class="slide-sub">同じ案件の中で、複数の会場・日程を並行して比較検討したい場合に使います。</p>
-      <div class="slide-body wide">
-        <div class="mockup-label">画面上部「検討中の会場/日程」チップ（実際の表示）</div>
-        <div class="mockrow">
-          <span class="chip" style="background:#1d4ed81f;color:#1a3fb8;border:1.5px solid #1d4ed8">会場A（渋谷） ×</span>
-          <span class="chip" style="background:var(--tint);color:var(--ink);border:1.5px solid var(--line)">会場B（新宿） ×</span>
-          <span class="chip" style="background:#0e7a5f1f;color:#0a5e46;border:1.5px solid #0e7a5f">＋ 会場/日程を追加（複数検討）</span>
-          <span class="chip" style="background:#0369a11f;color:#0369a1;border:1.5px solid #0369a1">📋 現在の内容をコピーして追加</span>
-        </div>
-        <table class="field-table">
-          <tr><th>ボタン</th><th>追加されるブロックの内容</th></tr>
-          <tr><td class="k">＋ 会場/日程を追加（複数検討）</td><td class="v">中身が空の新しいブロックが追加されます（会場名・住所のみ現在の内容を引き継ぎます）。まったく別の日程をゼロから入力したい時に使います。</td></tr>
-          <tr><td class="k">📋 現在の内容をコピーして追加</td><td class="v">今表示している会場・日程の入力内容をそのままコピーした新しいブロックが追加されます（②レイアウト画像・メモ、③追加料金の単価・数量も引き継ぎます）。日付だけ変えて比較したい時に、入力の手間を省けます。</td></tr>
-        </table>
+    <section class="alt" id="s2" data-l="複数会場・日程">
+      <div class="head"><span class="n">02</span><h2>複数の会場・日程</h2></div>
+      <p class="lead">1つの案件の中で、会場や日程を並べて検討できます。保存すると全部まとめて1つの案件になります。</p>
+      <div class="body">
+        <div class="tw"><table>
+          <tr><th>ボタン</th><th>追加される内容</th></tr>
+          <tr><td class="k">＋ 会場/日程を追加（複数検討）</td><td>空の会場・日程を追加します。会場名と住所だけ引き継ぎます。</td></tr>
+          <tr><td class="k">現在の内容をコピーして追加</td><td>いま表示している内容をそのまま写して追加します。日付だけ変えて比べるときに使います。</td></tr>
+        </table></div>
+        <p>上部の会場・日程を押すと切り替わります。利用日も表示されるので、同じ会場の別日程も見分けられます。不要なものは「×」で消せます。</p>
+      </div>
+    </section>
+
+    <section id="s3" data-l="①ヒアリング">
+      <div class="head"><span class="n">03</span><h2>①ヒアリングシートの項目</h2></div>
+      <p class="lead">区分ごとに入力します。選んだ内容によって、必要な欄だけが表示されます。区分ごとのメモは、本予約サマリーの【会場利用備考】【飲食提供備考】に入ります。</p>
+      <div class="body">
+        <div class="tw"><table>
+          <tr><th>区分</th><th>主な項目</th></tr>
+          <tr><td class="k">META</td><td>顧客管理URL、予約管理URL、予約管理番号、予約サイト、営業担当（一覧から選択。一覧に無い人は「その他」）、ステータス</td></tr>
+          <tr><td class="k">基本情報</td><td>会社名、担当者、利用日、利用時間、用途、来場人数、お食事人数、飲み放題のみ人数、飲食有無、見積送付、見積書URL</td></tr>
+          <tr><td class="k">レイアウト</td><td>レイアウト提案（スクール・シアター・ロの字・コの字・自由記述）</td></tr>
+          <tr><td class="k">ケータリング</td><td>ケータリング区分、食事プラン、食事プランの提供時間帯、ドリンクタイプ、飲み放題の提供時間帯</td></tr>
+          <tr><td class="k">設備</td><td>プロジェクター・スクリーン、マイク</td></tr>
+          <tr><td class="k">運営側オプション</td><td>事前レイアウト、ラクラクパック（なし・ライト・フル）、スペース安心補償、ペットボトル飲料（お茶）、ペットボトル飲料（水）</td></tr>
+          <tr><td class="k">会場固有オプション</td><td>その会場だけのオプション（例：駐車場・特別清掃）を品目名で追加し、「あり／なし」を選びます</td></tr>
+          <tr><td class="k">持込</td><td>持込業者名、持込内容、搬入・搬出の時間（飲食有無が「持込」か「併用」のとき）</td></tr>
+        </table></div>
+        <h3>飲食有無の選択肢</h3>
+        <p>なし／持込／併用／オードブル／自:未定／社内利用／キッチンOP／外注(VTC)／外注(結)。「自:未定」と「併用」のときは、本予約サマリーに【ケータリング詳細】が出ます。「外注(VTC)」「外注(結)」のときは、外注向けの出力ボタンと「外注スプシに反映」が出ます。</p>
+        <h3>お茶・水のケース発注</h3>
+        <p>運営側オプションの「ペットボトル飲料（お茶）」「ペットボトル飲料（水）」で、1〜10ケースを選びます（24本で1ケース）。選んだケース数は【利用オプション】に「・ペットボトル飲料（お茶）：3ケース」の形で出ます。本予約フォームでお客様が選んだケース数も、ここに入ります。</p>
+        <div class="note">お客様へは「ケースごとの発注となります」「銘柄の指定はできません」とご案内してください。</div>
+        <h3>見積書URL</h3>
+        <p>「見積送付」を「送付済」にすると見積書URLの欄が出ます。「＋ URLを追加」で複数登録できます。複数あるときは、出力や見積書の読み取りに使う1件を「連動用」にします。</p>
+      </div>
+    </section>
+
+    <section class="alt" id="s4" data-l="テキスト出力">
+      <div class="head"><span class="n">04</span><h2>テキスト出力と本予約サマリー</h2></div>
+      <p class="lead">①ヒアリングシートの「テキスト出力」で、社内共有やお客様への文面を作ります。どのボタンも、入力した内容から書き出し、最後に「コピー」でコピーします。</p>
+      <div class="body">
+        <p class="grp">いつでも使えるボタン</p>
+        <div class="btns"><span class="btn p">本予約サマリーを生成</span><span class="btn">予約フロー</span><span class="btn">URL発行</span></div>
+        <p class="grp">ステータスが「本予約」のときに出るボタン</p>
+        <div class="btns"><span class="btn">成約報告</span><span class="btn">最終確定</span><span class="btn">前日共有</span></div>
+        <p class="grp">飲食有無が外注のときに出るボタン</p>
+        <div class="btns"><span class="btn">外注(成約報告)</span><span class="btn">外注(1週間前確定)</span><span class="btn">外注(前日共有)</span></div>
+        <div class="tw"><table>
+          <tr><th>ボタン</th><th>使う場面</th></tr>
+          <tr><td class="k">本予約サマリーを生成</td><td>予約内容の控え。③利用確認書の「ご成約内容サマリー」にもこの内容が入ります。GPCMボードと同じ並びです。</td></tr>
+          <tr><td class="k">予約フロー</td><td>成約後にお客様へ送る案内メールの下書き。金額欄などは送る前に必ず確認して入れてください。</td></tr>
+          <tr><td class="k">成約報告</td><td>成約したことを社内へ報告する文面。</td></tr>
+          <tr><td class="k">最終確定</td><td>ご利用日1週間前の確定内容を社内へ共有する文面（以前の「1週間前共有」）。</td></tr>
+          <tr><td class="k">前日共有</td><td>当日対応するスタッフへの共有文面。</td></tr>
+          <tr><td class="k">外注スプシに反映</td><td>飲食有無が外注のとき、外注先のスプレッドシートの該当タブへ内容を書き込みます。</td></tr>
+        </table></div>
+
+        <h3>本予約サマリーの並び</h3>
         <ol class="steps">
-          <li><b>目的に応じてどちらかのボタンを押す</b><span class="note">ゼロから入力するなら「＋会場/日程を追加」、今の内容を引き継ぐなら「📋 現在の内容をコピーして追加」。</span></li>
-          <li><b>追加したブロックの会場名・住所を入力し直す</b><span class="note">比較したい会場名を上書き入力するだけです。</span></li>
-          <li><b>チップをクリックして行き来する</b><span class="note">上部に並んだチップをクリックすると、その会場/日程の入力画面に切り替わります。チップには利用日（例：10/15）も表示されるため、同じ会場の別日程も見分けられます。不要になったブロックは×で削除できます。</span></li>
+          <li><b>先頭：URLと番号</b>顧客管理URL・予約管理URL・予約管理番号・見積書URL（連動用）</li>
+          <li><b>予約の基本</b>会場、会場住所、会社名/団体名、担当者、ご予約日時、人数、用途、飲食有無、レイアウト、事前レイアウト、ラクラクパック、スペース安心補償</li>
+          <li><b>【利用オプション】</b>設備（プロジェクター・マイク）、お茶・水のケース数、「あり」の会場固有オプション。何も無いときは「・なし」</li>
+          <li><b>【ケータリング詳細】</b>飲食有無が「自:未定」「併用」のとき。お食事プラン、ドリンクプラン、お食事人数、ケータリング時間、飲み放題時間</li>
+          <li><b>【持込詳細】【会場利用備考】【飲食提供備考】</b>持込があるとき、区分のメモがあるときだけ</li>
+          <li><b>末尾：■前日共有リンク</b>③の共有リンクが自動で入ります（07章）</li>
         </ol>
-        <div class="callout tip"><span class="ic">POINT</span><div>「💾 保存」を押すと、追加したブロックすべてを含めて1つの案件として保存されます。</div></div>
-      </div>
-    </section>
+        <p>会社名・用途・レイアウト・スペース安心補償は、入力が無いときは行ごと出ません。ラクラクパックが「ライト」のときは「ラクラクパック：なし」と「【片付込】ラクラクパック：あり」の2行になります。</p>
 
-    <section class="slide tint" id="s3">
-      <div class="slide-head"><span class="num">03</span><h2>標準オプションと会場固有オプション（あり/なし）</h2></div>
-      <p class="slide-sub">当日追加料金は、全会場共通の「標準オプション」と、会場ごとに自由入力する「会場固有オプション」の2種類に分かれています。会場固有オプションは①で登録・あり/なし切替、③で金額入力という2段階の流れです。</p>
-      <div class="slide-body wide">
-        <table class="field-table">
-          <tr><th>区分</th><th>内容</th></tr>
-          <tr><td class="k">標準オプション（4項目・全会場共通）</td><td class="v">①スペース延長 ②時間外スペース延長（単価は当日手入力）③ゴミ処理料金（既定¥1,350/袋・税別・編集可）④飲み放題人数追加・延長（既定値あり・税別・編集可）。品目名は編集不可、単価・数量は③利用確認書タブでこの案件限定で編集できます。</td></tr>
-          <tr><td class="k">①ヒアリングシート「会場固有オプション」</td><td class="v">会場固有のオプション（例：音響オペレーター、駐車場、特別清掃、プロジェクター持込料など）を品目名で登録し、「あり／なし」を選びます。「あり」にした項目だけが③利用確認書に表示されます。</td></tr>
-          <tr><td class="k">③利用確認書「その他オプション（自由記述）」</td><td class="v">①で「あり」にした品目の単価・数量・税表記（税別/税込）をここで入力します。ここで直接「＋品目を追加」した品目は自動的に「あり」扱いになります。</td></tr>
-          <tr><td class="k">維持管理費（自動計算）</td><td class="v">標準オプション＋会場固有オプション（「あり」のもののみ）のうち「税別」表記の行の税抜合計 × 5% を自動計算し、税込表示します。手入力はできません。</td></tr>
-        </table>
-        <div class="callout tip"><span class="ic">POINT</span><div>標準オプションの単価・税表記の既定値は「共通オプション・料金マスタ」スプレッドシートで管理されています。会場を問わず金額を変更したい場合は、そのマスタの単価列等を編集するだけで、次回以降このボードに反映されます（コード修正・再デプロイ不要）。</div></div>
-        <div class="callout tip"><span class="ic">POINT</span><div>①ヒアリングシートには「設備」区分（プロジェクター・スクリーン・マイクの有無/種類）と、ケータリング区分で「自社発注」「外部発注」を選んだ際に表示される「食事プラン」「ドリンクタイプ」も用意されています。食事プランは「ライト・カジュアル・スタンダード・プレミアム」が上位に並び、その下に「プティ」などのビュッフェプランが続きます。「ケータリング」「持込」の区分は「会場固有オプション」の下（一番下）に表示され、基本情報の区分（来場人数の次）に「飲食有無」（自社／持込／併用）があり、「持込」の区分は飲食有無が「持込」または「併用」のときだけ表示されます。</div></div>
-        <div class="callout tip"><span class="ic">POINT</span><div>META区分の「見積送付」を「作成済」にすると「見積書URL」欄が表示されます。URLは「＋ URLを追加」で複数登録でき、「🔗 開く」でその場で開けます。複数ある場合は、テキスト出力や見積書の読み取りに使う1件に「連動用」をチェックしてください（未チェックなら先頭のURLが使われます）。</div></div>
-        <div class="callout caution"><span class="ic">注意</span><div>維持管理費は「税込」区分の行を対象外として自動計算されます。会場固有オプションの税表記を誤って設定すると、維持管理費の金額もずれるためご注意ください。「なし」にした（または削除した）項目は維持管理費の計算にも含まれません。</div></div>
-      </div>
-    </section>
+        <p class="cap">本予約サマリーの出力例（見本のデータです）</p>
+<div class="ex">顧客管理URL：（Salesforceの商談のURL）
+予約管理URL：（Salesforceの予約管理のURL）
+予約管理番号：A-1234567
+見積書URL：（連動用の見積書URL）
 
-    <section class="slide" id="s4">
-      <div class="slide-head"><span class="num">04</span><h2>レイアウトの追加方法</h2></div>
-      <p class="slide-sub">「② レイアウト」タブから、当日・翌日それぞれのレイアウト図をアップロードできます（GPCMボードと同じ操作です）。</p>
-      <div class="slide-body wide">
-        <div class="tabmock"><span>① ヒアリングシート</span><span class="on">② レイアウト</span><span>③ 利用確認書</span></div>
-        <ol class="steps">
-          <li><b>「📁 ファイルを選択」から画像を選ぶ</b><span class="note">当日レイアウト・次回レイアウトそれぞれに1枚ずつアップロードできます。</span></li>
-          <li><b>プレビューを確認する</b><span class="note">アップロードした画像はそのブロックに保持され、他のタブへ切り替えても消えません。画像をタップ（クリック）すると全画面で表示され、もう一度タップすると閉じます。</span></li>
-          <li><b>「📄 レイアウト図PDFを作成」でPDFを作成する</b><span class="note">アップロードした画像だけを横向きPDFとして書き出します（画像1枚につき1ページ）。</span></li>
-        </ol>
-        <div class="callout caution"><span class="ic">注意</span><div>アップロードした画像はデータ量が大きいため、「💾 保存」（案件データベースへの保存）の対象には含まれません。保存済みの案件をURLや読み込みで開き直した場合、画像は再アップロードが必要です。PDF化する直前にアップロードしてください。</div></div>
-        <div class="callout tip"><span class="ic">POINT</span><div>レイアウト図は「③ 利用確認書」のPDF（スタッフ用・サイン用）には含まれません。レイアウト図が必要な場合は、この「📄 レイアウト図PDFを作成」で別ファイルとして発行してください。</div></div>
-      </div>
-    </section>
-
-    <section class="slide tint" id="s5">
-      <div class="slide-head"><span class="num">05</span><h2>利用確認書とPDF発行</h2></div>
-      <p class="slide-sub">「③ 利用確認書」タブの構成とPDF発行の手順です。</p>
-      <div class="slide-body wide">
-        <table class="field-table">
-          <tr><th>入力欄</th><th>内容</th></tr>
-          <tr><td class="k">ヘッダ・ご利用内容</td><td class="v">立会担当は入力欄。<b>営業担当・利用日・利用時間は①ヒアリングシートの内容を自動反映する読み取り専用欄</b>です（変更する場合は①側で修正してください）。</td></tr>
-          <tr><td class="k">ご成約内容サマリー</td><td class="v">「🔄 テキスト出力を反映」で①の内容から自動生成（①で「あり」にした会場固有オプションも含まれます）。太字・文字色を選んで編集可能。</td></tr>
-          <tr><td class="k">◆立会スタッフ共有事項</td><td class="v">「共有事項テンプレ」スプレッドシートの内容を初期表示。スタッフ用PDFにのみ反映されます。</td></tr>
-          <tr><td class="k">◆標準オプション／◆その他オプション（自由記述）</td><td class="v">前章の通り。①で「あり」にした会場固有オプションだけがここに表示されます。単価・数量を入力すると税抜合計・維持管理費が自動更新されます。</td></tr>
-          <tr><td class="k">◆お支払い状況</td><td class="v">事前確定金額・支払方法など。支払期限は①の日付欄と同じカレンダー選択式です。支払方法を選ぶと、お客様向けの注意文が自動で切り替わります。支払方法が「【当日】QRカード決済」の場合はオーダーID・決済名義の欄が出て、サイン用PDFに「◆QRカード決済確認」として載ります（事前確定分・追加分の両方がQRカード決済なら1組だけ）。事前確定金額は、見積書PDFのアップロードのほか、ジョブカンの共有リンク（または①の連動用URL）からも読み取れます。見積書の備考・「※」注記は品目とは別の「備考」行になり、「→品目」「→備考」で種別を直せます。</td></tr>
-          <tr><td class="k">担当者確認欄</td><td class="v">サイン用PDFにのみ表示される署名欄です。</td></tr>
-        </table>
-        <div class="mockup-label">PDF発行ボタン</div>
-        <div class="mockrow">
-          <span class="chip" style="background:#1d4ed826;color:#1d4ed8;border:1px solid #1d4ed8">スタッフ用作成</span>
-          <span class="chip" style="background:var(--tint2);color:var(--ink);border:1px solid var(--line)">サイン用作成</span>
-        </div>
-        <p style="margin:14px 0 0;color:var(--ink-soft);font-size:13.5px">発行されたPDFはGoogleドライブ「TSCM_共通マスタ」フォルダに保存され、adval.jpドメイン内であれば誰でも開けるリンクが自動で発行されます（フォルダ全体は公開されません）。</p>
-      </div>
-    </section>
-
-    <section class="slide" id="s6">
-      <div class="slide-head"><span class="num">06</span><h2>テキスト出力</h2></div>
-      <p class="slide-sub">①ヒアリングシート下部の「📄 テキスト出力」から、入力済みの全項目をカテゴリごとにまとめて書き出せます。共有・引き継ぎ用の控えとして使えます。</p>
-      <div class="slide-body wide">
-        <div class="mockup-label">テキスト出力欄のボタン（実際の表示）</div>
-        <div class="mockrow">
-          <span class="chip" style="background:#1d4ed81f;color:#1a3fb8;border:1.5px solid #1d4ed8">📝 テキスト出力を生成</span>
-          <span class="chip" style="background:var(--tint2);color:var(--ink);border:1.5px solid var(--line)">📧 予約フロー</span>
-          <span class="chip" style="background:var(--tint2);color:var(--ink);border:1.5px solid var(--line)">📣 成約報告</span>
-          <span class="chip" style="background:var(--tint2);color:var(--ink);border:1.5px solid var(--line)">🗓️ 1週間前共有</span>
-          <span class="chip" style="background:var(--tint2);color:var(--ink);border:1.5px solid var(--line)">📌 前日共有</span>
-          <span class="chip" style="background:var(--tint2);color:var(--ink);border:1.5px solid var(--line)">コピー</span>
-        </div>
-        <table class="field-table">
-          <tr><th>ボタン</th><th>用途</th></tr>
-          <tr><td class="k">📧 予約フロー</td><td class="v">成約後にお客様へ送る案内メール（無料会員登録・利用規約への同意・お支払い方法・1週間前にご連絡いただく内容・オプション一覧など）の下書きを生成します。会社名・担当者・会場名・利用日時・ケータリング内容（ケータリング区分が「なし」以外の場合）は自動で埋まります。金額欄やオプション一覧の要不要は自動判定できないため、送信前に必ず内容を確認し、不要な行の削除・金額の記入をしてください。</td></tr>
-        </table>
-        <div class="callout tip"><span class="ic">POINT</span><div>「📣 成約報告」「🗓️ 1週間前共有」「📌 前日共有」は、社内で決まった定型フォーマットを自動生成するボタンです。顧客管理URL・予約管理URL・予約管理番号・見積書URL・会場名・利用日時・人数・食事プラン/ドリンクタイプ・食事/飲み放題の提供時間帯など分かる範囲は自動で埋まり、当日記入が必要な部分（最終確定日など）はプレースホルダのまま残ります。「前日共有」はGPCMボードの「前日共有(テキスト)」と同じ文面で、会場・担当者・ご予約日時・人数・飲食有無・レイアウト・事前レイアウト・ラクラクパック・スペース安心補償・【利用オプション】（設備と「あり」の会場固有オプション）・【ケータリング詳細】・【持込詳細】（飲食有無が持込/併用の場合）を書き出し、「ご対応お願い致します。」で締めくくります。見積書URLを使う出力には、①で「連動用」にしたURLが入ります。</div></div>
-        <div class="mockup-label">「📝 テキスト出力を生成」の出力イメージ（サンプルデータ・全文）</div>
-        <div class="example">顧客管理URL：https://example.com/crm/12345
-予約管理URL：https://time-sharing.jp/reservation/67890
-予約管理番号：TS-2026-0123
-見積書URL：https://drive.google.com/file/d/xxxxxxxxxxxxxxxx/view
-
-会場：グレイドパーク渋谷
-会場住所：東京都渋谷区○○1-2-3
-会社名：株式会社サンプル
-担当者：山田
-ご予約日時：2026-09-16 18:00～21:00
+会場：TIMESHARING新宿4A
+会場住所：東京都新宿区○○1-2-3 ○○ビル4階
+会社名/団体名：株式会社サンプル
+担当者：山田太郎様
+ご予約日時：2027-03-12 18:00～21:00
 人数：50名
 用途：懇親会
+飲食有無：自:未定
+レイアウト：スクール
+事前レイアウト：あり
+ラクラクパック：あり
+スペース安心補償：スタンダード
 
-【設備】
+<span class="h">【利用オプション】</span>
 ・プロジェクター・スクリーン：両方あり
-・マイク：有線2本
+・マイク：無線2本
+・ペットボトル飲料（お茶）：2ケース
+・駐車場：あり
 
-【ケータリング詳細】
-ケータリング区分：自社
-食事プラン：カジュアルプラン(7品)
-食事提供時間帯：18:30～20:30
-ドリンクタイプ：Aプラン(スタンダード)
-飲み放題提供時間帯：18:30～20:15
+<span class="h">【ケータリング詳細】</span>
+お食事プラン：カジュアルプラン(7品)
+ドリンクプラン：Aプラン(スタンダード)
+お食事人数：45名　飲み放題のみ：5名
+ケータリング時間：18:30～20:30
+飲み放題時間：18:30～20:45
 
-【会場固有オプション】
-・プロジェクター増設：あり</div>
-        <div class="callout tip"><span class="ic">POINT</span><div>【設備】【ケータリング詳細】【会場固有オプション】は、入力・選択した内容に応じて該当する行だけが出力されます（未選択の項目は表示されません）。</div></div>
-        <div class="callout tip"><span class="ic">POINT</span><div>①で「あり」にした会場固有オプションも、出力の末尾に「会場固有オプション」の区分としてまとめて含まれます。</div></div>
-        <div class="callout caution"><span class="ic">注意</span><div>この出力は貼り付け用の控えです（旧バージョンのようなボードへの取込機能はありません）。「コピー」ボタンでクリップボードにコピーできます。</div></div>
+<span class="h">【会場利用備考】</span>
+受付用の長机を1台入口に置く
+
+■前日共有リンク：（共有リンクのURL）</div>
+        <div class="note"><b>「■前日共有リンク」について</b>：本予約サマリー・最終確定・前日共有を押すと、③の共有リンクを発行して末尾に入れます。すでに発行済みなら同じリンクが入ります。<b>保存前の案件ではリンクを作れません。</b>「案件を保存してから、もう一度押すと入ります」と出たら、保存してからボタンを押し直してください。</div>
+        <div class="note">前日共有の【利用オプション】も、本予約サマリーと同じ内容（お茶・水のケース数を含む）です。</div>
       </div>
     </section>
 
-    <section class="slide tint" id="s7">
-      <div class="slide-head"><span class="num">07</span><h2>URL発行と案件の共有</h2></div>
-      <div class="slide-body wide">
+    <section id="s5" data-l="②レイアウト">
+      <div class="head"><span class="n">05</span><h2>②レイアウト</h2></div>
+      <p class="lead">当日と翌日のレイアウト図を取り込み、レイアウト図だけのPDFを作ります。</p>
+      <div class="body">
         <ol class="steps">
-          <li><b>案件を保存する</b><span class="note">まだ保存していない場合は先に「💾 保存」を押します。</span></li>
-          <li><b>「🔗 URL出力」を押す</b><span class="note">画面右にURLが表示され、自動的にクリップボードへコピーされます。</span></li>
-          <li><b>共有する</b><span class="note">チャットやメールに貼り付けて共有します。開いた相手には adval.jp アカウントでのログインが必要です。</span></li>
+          <li><b>「ファイルを選択」か、枠へのドラッグで画像を取り込む</b>PNG・JPEG などの画像を使えます。画像を押すと大きく表示されます。</li>
+          <li><b>「レイアウト図PDFを作成」を押す</b>PDFができると、パソコンの「ダウンロード」に保存されます。画面にもファイル名が出て、押すともう一度保存できます。</li>
         </ol>
-        <div class="mockup-label">URL出力を押すと画面右に表示されるボックス（実際の表示）</div>
-        <div class="urlbox-mock">
-          <input type="text" readonly value=".../exec?case=07f0461a-2c02-4139..." />
-          <span class="x">×</span>
-        </div>
-        <div class="callout tip"><span class="ic">POINT</span><div>「📂 読み込み」からも会社名・担当者・会場名で検索して既存の案件を開けます。また「TSCM_管理システム」スプレッドシートの各行にも、その案件へ直接飛べるURL列が自動で入ります。</div></div>
+        <div class="note warn"><b>レイアウト図の画像は案件に保存されません。</b>開き直すと消えるので、PDFを作る直前に取り込んでください。</div>
       </div>
     </section>
 
-    <section class="slide" id="s8">
-      <div class="slide-head"><span class="num">08</span><h2>取り扱い上の注意</h2></div>
-      <div class="slide-body wide">
-        <div class="callout caution"><span class="ic">重要</span><div>ボード・案件データともに adval.jp ドメイン内のアカウントに限定されています。個別URLを社外へ転送しないでください。</div></div>
-        <div class="callout caution"><span class="ic">重要</span><div>「📂 読み込み」からは社内の誰でも全案件を閲覧できます。担当引き継ぎを想定した仕様のため、案件データには実際の会社名・担当者名・会場名・住所が含まれます。取り扱いにはご注意ください。</div></div>
-        <div class="callout tip"><span class="ic">POINT</span><div>不要になった案件は「📂 読み込み」一覧の🗑ボタンから完全に削除できます。</div></div>
+    <section class="alt" id="s6" data-l="③利用確認書">
+      <div class="head"><span class="n">06</span><h2>③利用確認書とPDF</h2></div>
+      <p class="lead">当日スタッフ用とお客様のサイン用の利用確認書を作ります。</p>
+      <div class="body">
+        <div class="tw"><table>
+          <tr><th>欄</th><th>内容</th></tr>
+          <tr><td class="k">ヘッダ・ご利用内容</td><td>立会担当を入れます。営業担当・利用日・利用時間は①の内容が入ります（直すときは①で）。</td></tr>
+          <tr><td class="k">ご成約内容サマリー</td><td>「テキスト出力を反映」で本予約サマリーの内容が入ります。太字・文字色を変えられます。</td></tr>
+          <tr><td class="k">立会スタッフ共有事項</td><td>共有事項テンプレが入っています。スタッフ用PDFだけに載ります。</td></tr>
+          <tr><td class="k">追加料金</td><td>標準オプションと、①で「あり」にした会場固有オプションの単価・数量を入れます。品目ごとの税抜合計は自動で出ます。<b>当日追加料金合計・維持管理費・消費税・合計は空欄のまま</b>で、当日に数量が決まってから記入します。維持管理費の行は「あり／なし」で出し分けます。</td></tr>
+          <tr><td class="k">お支払い状況</td><td>事前確定金額・支払方法・支払期限など。見積書は「読み取る」（PDF）か「連動用URLから読み取る」（ジョブカンの共有リンク）で品目を取り込めます。「＋品目を追加」「＋備考を追加」で手で足せます。支払方法を選ぶと、お客様向けの注意文が切り替わります。</td></tr>
+          <tr><td class="k">領収書</td><td>領収書の宛名・住所など。</td></tr>
+        </table></div>
+        <h3>PDFの作成</h3>
+        <div class="btns"><span class="btn">スタッフ用作成</span><span class="btn">サイン用作成</span></div>
+        <p>押すとPDFができ、パソコンの「ダウンロード」に保存されます（ファイル名は「会場名_会社名_利用確認書_スタッフ用.pdf」など）。控えは社内のフォルダにも残ります。</p>
+        <div class="note">PDFをお客様やスタッフに渡すときは、保存したPDFを添付するか、07章の共有リンクを使ってください。ドライブの共有リンクは使いません。</div>
       </div>
     </section>
 
-    <section class="slide" id="extra">
-      <div class="slide-head"><span class="num">EX</span><h2>スプレッドシート上での項目追加方法</h2></div>
-      <p class="slide-sub">通常は管理者（齋藤）が対応しますが、緊急時の参考として記載します。</p>
-      <div class="slide-body wide">
-        <div class="callout admin"><span class="ic">基本方針</span><div>標準オプションの単価・ヒアリング項目・共有事項テンプレは、いずれもスプレッドシート側で管理されており、コードの修正・再デプロイなしにボードへ反映されます。行を追加・編集するだけで完了します。</div></div>
-        <table class="field-table">
-          <tr><th>スプレッドシート</th><th>内容</th></tr>
-          <tr><td class="k">共通オプション・料金マスタ</td><td class="v">標準4項目（スペース延長系/ゴミ処理/飲み放題/維持管理費）の単価・率・税表記。単価列を書き換えるだけで金額を修正できます。</td></tr>
-          <tr><td class="k">よく使う会場</td><td class="v">ボードの「＋この会場を登録」ボタンから自動追記されます。手動で行を追加・削除しても構いません。</td></tr>
-          <tr><td class="k">ヒアリング項目マスタ</td><td class="v">①ヒアリングシートの項目定義（カテゴリ／項目名／種別／選択肢等）。行を追加するだけで新しい項目が全案件で使えるようになります。</td></tr>
-          <tr><td class="k">共有事項テンプレ</td><td class="v">立会スタッフ共有事項の既定文言（2行目のセル1つ）。</td></tr>
-        </table>
-        <div class="mockup-label">ヒアリング項目マスタに1行追加する例（実際のシート表示）</div>
-        <table class="sheet-mock">
-          <tr><th>カテゴリ</th><th>項目名</th><th>種別</th><th>選択肢</th></tr>
-          <tr><td>①基本内容</td><td>会社名</td><td>text</td><td></td></tr>
-          <tr class="new-row"><td>①基本内容</td><td>予約サイト</td><td>select</td><td>直接｜予約サイトA｜予約サイトB（この行を追加）</td></tr>
-        </table>
-        <div class="callout caution"><span class="ic">注意</span><div>会場ごとに項目を切り替える仕組みは廃止されているため、追加した項目はすべての会場・案件で共通に表示されます。会場依存フラグ列は常時FALSEで運用してください。</div></div>
+    <section id="s7" data-l="共有リンク">
+      <div class="head"><span class="n">07</span><h2>共有リンク（当日スタッフ閲覧用）</h2></div>
+      <p class="lead">③利用確認書のいちばん下で、当日スタッフが利用確認書を見るためのリンクを発行します。GPCMボードと同じ共有ビューで開きます。</p>
+      <div class="body">
+        <div class="btns"><span class="btn p">共有リンクを発行</span><span class="btn">無効化して再発行できるようにする</span><span class="btn">アクセス履歴を見る</span></div>
+        <ol class="steps">
+          <li><b>案件を保存する</b>保存前の案件では発行できません。</li>
+          <li><b>「共有リンクを発行」を押す</b>リンクが表示されます。「リンクをコピー」でコピーして送ります。</li>
+          <li><b>相手が開く</b>Googleアカウントでログインし、メールに届く確認コードを入れると見られます（adval.jp のアカウントはコード不要）。利用確認書のPDFも保存できます。</li>
+        </ol>
+        <div class="tw"><table>
+          <tr><th>項目</th><th>内容</th></tr>
+          <tr><td class="k">見られる期間</td><td>発行から14日間。ご利用日まで14日以上あるときは、ご利用日の当日まで見られます。ご利用日の翌日からは見られません。</td></tr>
+          <tr><td class="k">無効化</td><td>送り先を間違えたときなどは「無効化して再発行できるようにする」を押します。それまでのリンクは開けなくなり、次に発行すると新しいリンクになります。</td></tr>
+          <tr><td class="k">アクセス履歴</td><td>この案件のリンクを、いつ・誰が開いたかを表示します。</td></tr>
+          <tr><td class="k">自動で入る場所</td><td>本予約サマリー・最終確定・前日共有の末尾の「■前日共有リンク」</td></tr>
+        </table></div>
+        <div class="note warn">共有リンクで見られるのは、その会場・日程の利用確認書だけです。それでも個人情報を含むので、当日の対応者以外には送らないでください。</div>
       </div>
     </section>
 
-    <section class="closing">
-      <span class="eyebrow">おわりに</span>
-      <h2>困ったときは</h2>
-      <p style="max-width:34em;color:var(--ink-soft)">操作方法が分からない、選択肢が足りない、表示がおかしい——気づいた点はそのまま報告してください。ヒアリング項目・標準オプションの追加・修正も含めて対応します。</p>
-      <div class="contact-card">
-        <div><b>問い合わせ先</b><span>齋藤洸翔（hiroto-saito@adval.jp）</span></div>
-        <div><b>マスタの操作ガイド</b><span>各マスタスプレッドシート・data/README.md参照</span></div>
+    <section class="alt" id="s8" data-l="URLと注意">
+      <div class="head"><span class="n">08</span><h2>案件のURLと取り扱いの注意</h2></div>
+      <div class="body">
+        <ol class="steps">
+          <li><b>案件を保存する</b></li>
+          <li><b>「URL出力」を押す</b>URLが表示され、コピーされます。</li>
+          <li><b>社内のチャットやメールで共有する</b>開くには adval.jp のアカウントでのログインが必要です。</li>
+        </ol>
+        <div class="note warn">ボードと案件データは adval.jp の社内アカウントだけが開けます。案件のURLを社外へ送らないでください。社外の方には③の共有リンク（07章）を使います。</div>
+        <div class="note">「読み込み」からは社内の誰でもすべての案件を見られます（担当の引き継ぎのため）。会社名・担当者名などを含むので、取り扱いに注意してください。</div>
       </div>
     </section>
 
-    <footer class="foot">
-      <span>TSCMボード操作マニュアル</span>
+    <section id="ex" data-l="スプシ操作">
+      <div class="head"><span class="n">EX</span><h2>スプレッドシートでの項目追加</h2></div>
+      <p class="lead">ふだんは管理者が行います。単価や選択肢はスプレッドシートで管理していて、行を足したり直したりするとボードに反映されます。</p>
+      <div class="body">
+        <div class="tw"><table>
+          <tr><th>シート</th><th>内容</th></tr>
+          <tr><td class="k">共通オプション・料金マスタ</td><td>③追加料金の標準オプション（スペース延長・ゴミ処理・飲み放題・維持管理費）の単価・税表記</td></tr>
+          <tr><td class="k">よく使う会場</td><td>「＋この会場を登録」で追記されます。手で直しても構いません。</td></tr>
+          <tr><td class="k">ヒアリング項目マスタ</td><td>①ヒアリングシートの項目（区分・項目名・種別・選択肢）。行を足すと全案件で使えます。</td></tr>
+          <tr><td class="k">共有事項テンプレ</td><td>立会スタッフ共有事項の初期の文面</td></tr>
+        </table></div>
+        <div class="note">追加した項目は、すべての会場・案件に出ます。会場ごとの切り替えはありません。</div>
+      </div>
+    </section>
+
+    <section class="closing" id="end" data-l="困ったとき">
+      <div class="head"><span class="n">連絡</span><h2>困ったときは</h2></div>
+      <p style="max-width:36em;color:var(--ink2)">操作が分からない、選択肢が足りない、表示がおかしいなど、気づいたことは齋藤（洸）へ連絡してください。</p>
+    </section>
+
+    <footer>
+      <span>TSCMボード 操作マニュアル</span>
       <span>株式会社あどばる タイムシェアリング事業部</span>
     </footer>
   </main>
 </div>
-
 <script>
 (function(){
-  var sections = Array.from(document.querySelectorAll('main section[id]'));
-  var railNav = document.getElementById('railnav');
-  var mnav = document.getElementById('mnav');
-  var groups = {
-    cover:null, toc:null,
-    basics:'基本操作',
-    s1:'01–07 主要機能', s2:'01–07 主要機能', s3:'01–07 主要機能', s4:'01–07 主要機能',
-    s5:'01–07 主要機能', s6:'01–07 主要機能', s7:'01–07 主要機能',
-    s8:'補足', extra:'エクストラ'
-  };
-  var labels = {
-    cover:'表紙', toc:'目次', basics:'基本操作',
-    s1:'会場入力/登録', s2:'複数会場比較', s3:'標準/自由オプション', s4:'レイアウト',
-    s5:'利用確認書', s6:'テキスト出力', s7:'URL発行',
-    s8:'取扱注意', extra:'スプシ操作'
-  };
-  var lastGroup = undefined;
-  sections.forEach(function(sec){
-    var g = groups[sec.id];
-    if(g !== lastGroup && g){
-      var gl = document.createElement('div'); gl.className='group-label'; gl.textContent=g;
-      railNav.appendChild(gl); lastGroup = g;
-    }
-    var a = document.createElement('a');
-    a.href = '#'+sec.id;
-    var numTxt = sec.querySelector('.slide-head .num');
-    a.innerHTML = '<span class="num">'+(numTxt?numTxt.textContent:'-')+'</span><span>'+labels[sec.id]+'</span>';
-    a.dataset.target = sec.id;
-    railNav.appendChild(a);
-
-    var ma = document.createElement('a');
-    ma.href = '#'+sec.id; ma.textContent = labels[sec.id]; ma.dataset.target = sec.id;
-    mnav.appendChild(ma);
+  var secs=Array.prototype.slice.call(document.querySelectorAll('main section[id]'));
+  var rail=document.getElementById('railnav'),mnav=document.getElementById('mnav');
+  secs.forEach(function(s){
+    var n=s.querySelector('.head .n'),label=s.getAttribute('data-l');
+    var a=document.createElement('a');a.href='#'+s.id;a.setAttribute('data-t',s.id);
+    var sn=document.createElement('span');sn.className='n';sn.textContent=n?n.textContent:'';
+    var st=document.createElement('span');st.textContent=label;a.appendChild(sn);a.appendChild(st);rail.appendChild(a);
+    var m=document.createElement('a');m.href='#'+s.id;m.setAttribute('data-t',s.id);m.textContent=label;mnav.appendChild(m);
   });
-
-  var railLinks = railNav.querySelectorAll('a');
-  var mLinks = mnav.querySelectorAll('a');
-  var io = new IntersectionObserver(function(entries){
-    entries.forEach(function(e){
-      if(e.isIntersecting){
-        var id = e.target.id;
-        railLinks.forEach(function(l){ l.classList.toggle('active', l.dataset.target===id); });
-        mLinks.forEach(function(l){ l.classList.toggle('active', l.dataset.target===id); });
-      }
-    });
-  }, {rootMargin:'-40% 0px -55% 0px'});
-  sections.forEach(function(s){ io.observe(s); });
+  var links=document.querySelectorAll('[data-t]');
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(!e.isIntersecting)return;
+      links.forEach(function(l){var on=l.getAttribute('data-t')===e.target.id;l.classList.toggle('on',on);if(on)l.setAttribute('aria-current','true');else l.removeAttribute('aria-current');});
+    });},{rootMargin:'-40% 0px -55% 0px'});
+    secs.forEach(function(s){io.observe(s);});
+  }
 })();
 </script>
-
 </body>
 </html>

@@ -299,6 +299,7 @@ function restore(snap){
   Object.keys(snap.vals).forEach(it=>{const el=getEl(it);if(el)writeCtl(el,snap.vals[it]);});
   Object.keys(snap.memos||{}).forEach(it=>{const el=getEl(it);if(el){const mm=el.closest('.field').querySelector('.memo');if(mm)mm.value=snap.memos[it];}});
   Object.keys(snap.sectionMemos||{}).forEach(cat=>{const el=sectionMemoEl_(cat);if(el)el.value=snap.sectionMemos[cat];});
+  try{sec54MergeMemo_();}catch(e){}   // #54
 }
 // チップ表示用に、その会場/日程ブロックの利用日を「M/D」形式で返す(未入力なら'')。
 // 同じ会場で複数日程を並行検討している時に、チップ上で見分けられるようにする
@@ -399,7 +400,7 @@ function sec40Unify_(host){
   const sub=t=>{const d=document.createElement('div');d.className='sec40-sub';d.textContent=t;return d;};
   const merge=(a,b,ta,tb)=>{   // b の中身を a へ（小見出しつき）。b の見出しの件数は a に足す
     if(!a||!b)return;const ab=a.querySelector(':scope>.body'),bb=b.querySelector(':scope>.body');if(!ab||!bb)return;
-    ab.insertBefore(sub(ta),ab.firstChild);bb.insertBefore(sub(tb),bb.firstChild);
+    if(ta)ab.insertBefore(sub(ta),ab.firstChild);if(tb)bb.insertBefore(sub(tb),bb.firstChild);   // #54 見出しなしなら小見出しを付けない
     const bc=b.querySelector(':scope>.head .count');
     while(bb.firstChild)ab.appendChild(bb.firstChild);
     if(bc&&bc.id){const ac=a.querySelector(':scope>.head .count');if(ac){bc.classList.add('sec40-cnt');ac.parentNode.insertBefore(bc,ac.nextSibling);}}
@@ -407,10 +408,31 @@ function sec40Unify_(host){
     b.parentNode.removeChild(b);
   };
   Object.keys(SEC40_NAME_).forEach(k=>title(cat(k),SEC40_NAME_[k]));
-  merge(cat('レイアウト'),cat('設備'),'レイアウト','設備');
+  merge(cat('レイアウト'),cat('設備'),'','');   // #54 GPCM と同じく小見出しなし
+  try{sec54Align_(host);}catch(e){console.warn('sec54',e);}
   const free=(document.getElementById('hearingFreeTbody')||{closest:()=>null}).closest('.cat');
-  if(free&&!free.getAttribute('data-cat'))merge(cat('運営側オプション'),free,'運営側オプション','会場固有オプション');
+  if(free&&!free.getAttribute('data-cat')){merge(cat('運営側オプション'),free,'','会場固有オプション');const om=host.querySelector('[data-sectionmemo="運営側オプション"]'),ob=cat('運営側オプション');if(om&&ob)ob.querySelector(':scope>.body').appendChild(om.closest('.row'));}   // #54 小見出しは会場固有だけ・メモは最後
 }
+// #54 項目の並び・名前を GPCM ボードにそろえる（表示だけ。data-item＝保存データ・連携のキーは変えない）
+const SEC54_LABEL_={'会社名':'会社名/団体名','利用日':'日付','利用時間':'時間','来場人数':'人数','食事プラン':'お食事プラン','食事プラン（提供時間帯）':'お食事プラン（提供時間帯）','ドリンクタイプ':'ドリンクプラン','ドリンクタイプ（提供時間帯）':'ドリンクプラン（提供時間帯）'};
+function sec54Row_(host,item){const e=host.querySelector('[data-item="'+item+'"]');return e?e.closest('.row'):null;}
+function sec54Align_(host){
+  const body=k=>{const c=host.querySelector('.cat[data-cat="'+k+'"]');return c?c.querySelector(':scope>.body'):null;};
+  const memoRow=k=>{const m=host.querySelector('[data-sectionmemo="'+k+'"]');return m?m.closest('.row'):null;};
+  const b1=body('基本情報'),b2=body('レイアウト'),b4=body('ケータリング');
+  // ① GPCM の順：会社名/団体名・担当者・日付・時間・人数・用途・飲食有無・レイアウト提案・見積送付
+  if(b1){const end=memoRow('基本情報');['会社名','担当者','利用日','利用時間','来場人数','用途','飲食有無','レイアウト提案','見積送付','見積書URL'].forEach(k=>{const r=sec54Row_(host,k);if(r&&end&&end.parentNode===b1)b1.insertBefore(r,end);});}
+  // ④ お食事人数・飲み放題のみ人数は GPCM と同じく お食事プランの下へ
+  if(b4){let at=sec54Row_(host,'食事プラン');['お食事人数','飲み放題のみ人数'].forEach(k=>{const r=sec54Row_(host,k);if(r&&at&&at.parentNode===b4){b4.insertBefore(r,at.nextSibling);at=r;}});}
+  // ② セクションメモは1つ（最後の「設備」）。「レイアウト」のメモ欄は隠し、書いてあった分は restore で寄せる
+  const lm=memoRow('レイアウト'),em=memoRow('設備');if(lm&&em){lm.style.display='none';lm.setAttribute('data-sec54','hide');if(b2)b2.appendChild(em);}
+  // 名前
+  Object.keys(SEC54_LABEL_).forEach(k=>{const r=sec54Row_(host,k),l=r&&r.querySelector(':scope>.lbl');if(l&&l.firstChild&&l.firstChild.nodeType===3&&l.firstChild.nodeValue.trim()===k)l.firstChild.nodeValue=SEC54_LABEL_[k];});
+  // 件数を数え直す（入力欄のある行。会場の表示行・メモ行は数えない）
+  host.querySelectorAll('.cat[data-cat]').forEach(c=>{const n=c.querySelectorAll(':scope>.body>.row [data-item]:not([data-item="飲み放題延長分数"]):not([data-item="搬入時間帯"]):not([data-item="搬出時間帯"])');const rows=new Set();n.forEach(x=>{const r=x.closest('.row');if(r&&r.parentNode.parentNode===c)rows.add(r);});const ct=c.querySelector(':scope>.head .count:not(.sec40-cnt)');if(ct&&!ct.id&&rows.size)ct.textContent='（'+rows.size+'項目）';});
+}
+// #54 隠した「レイアウト」のメモに前の内容があれば、見えている②のメモへ寄せる
+function sec54MergeMemo_(){const a=sectionMemoEl_('レイアウト'),b=sectionMemoEl_('設備');if(!a||!b)return;const v=String(a.value||'').trim();if(!v)return;if(String(b.value||'').indexOf(v)<0)b.value=(String(b.value||'').trim()?String(b.value).trim()+String.fromCharCode(10):'')+v;a.value='';}
 const RAKU_NOTE={'フル':'現場復帰・ゴミ回収あり','ライト':'現場復帰(15分程度)・ゴミ回収(1袋目安)','なし':''};
 // ①ヒアリングシートで「会場固有オプション」の下(一番下)にまとめて表示する区分。
 const BOTTOM_CATS_=['ケータリング','持込'];
@@ -641,10 +663,56 @@ function sectionMemo_(cat){const el=sectionMemoEl_(cat);return el?el.value.trim(
 // TSCMはGPCMと違い会場非依存の単一マスタで①②③④⑤のような固定カテゴリを持たないため、
 // 「ケータリング」カテゴリのみ〇飲食提供重要事項、それ以外の全カテゴリを〇会場貸出重要事項に
 // 割り当てる(GPCMの「④飲食利用内容のみ飲食、それ以外は会場貸出」という区分をカテゴリ名で踏襲)。
-function foodServiceNotes_(){return sectionMemo_('ケータリング');}
+// #50 項目ごとの「備考メモ（任意）」に担当が書いた内容（GPCM #149/#255 と同じく備考として共有する。【備考メモ】の段は作らない）
+//   マスタの既定メモのまま・未選択（空／なし）・非表示の項目・本文に括弧で出している項目は出さない
+const ITEMMEMO50_SKIP_=['ラクラクパック','レイアウト提案','見積送付','見積書URL'];
+function itemMemoLines50_(cat){
+  const sec=HEARING.find(x=>x.cat===cat);if(!sec)return [];
+  const out=[];
+  sec.items.forEach(it=>{
+    if(ITEMMEMO50_SKIP_.indexOf(it.item)>=0)return;
+    const el=getEl(it.item);if(!el)return;
+    const row=el.closest('.row');if(row&&row.classList.contains('hidden'))return;
+    const v=String(q(it.item)||'').trim();if(!v||v==='なし'||v==='無し')return;
+    const mm=qmemo(it.item);if(!mm)return;
+    if(mm===String(it.memo||'').split('\n')[0].trim())return;
+    out.push('・'+it.item+'：'+mm.replace(/^⇒/,''));
+  });
+  return out;
+}
+function foodServiceNotes_(){
+  const L=itemMemoLines50_('ケータリング'),m=sectionMemo_('ケータリング');
+  if(m)L.push(m);
+  return L.join('\n');
+}
+// #51 ③利用確認書タブで入れた【会場利用備考】【飲食提供共有事項】（日程ごと cf.venueNote51 / cf.foodNote51）。備考メモからは作らない
+function notes51_(){let cf={};try{const b=activeBlock();if(b)cf=ensureConf_(b);}catch(e){}return {v:String(cf.venueNote51||'').trim(),f:String(cf.foodNote51||'').trim()};}
+function notes51Html_(cf){
+  const ta=(id,lab,v,ph)=>'<label for="'+id+'" style="display:block;font-size:13px;font-weight:600;color:#1d1d1f;margin:10px 0 4px">'+lab+'</label>'
+    +'<textarea id="'+id+'" rows="3" style="width:100%;box-sizing:border-box;min-height:76px;font-size:14px;line-height:1.5;padding:8px 10px;border:1px solid #d2d2d7;border-radius:8px;color:#1d1d1f" placeholder="'+ph+'">'+esc(v||'')+'</textarea>';
+  return '<div class="cfg"><h3>【会場利用備考】【飲食提供共有事項】</h3>'
+    +'<div style="font-size:12px;color:#6e6e73">必要なときだけ入力してください。空欄のときは、利用確認書・ご成約内容サマリー・本予約サマリー・1週間前共有に出ません。</div>'
+    +ta('confVenueNote51','【会場利用備考】',cf.venueNote51,'会場の利用で現場に伝えること（例：搬入は裏導線から 10:00〜）')
+    +ta('confFoodNote51','【飲食提供共有事項】',cf.foodNote51,'飲食の提供で現場に伝えること（例：乾杯は18:15）')
+    +'<div id="notes51Msg" role="status" aria-live="polite" style="font-size:12px;color:#6e6e73;margin-top:6px;min-height:1em"></div></div>';
+}
+function notes51Bind_(){
+  const b=activeBlock();if(!b)return;const cf=ensureConf_(b);let tm=null;
+  const msg=t=>{const m=document.getElementById('notes51Msg');if(m)m.textContent=t;};
+  const sync=()=>{
+    const ss=document.getElementById('seiyakuSummary');
+    if(cf.summaryHtml==null||(cf.summaryAutoHtml!=null&&cf.summaryHtml===cf.summaryAutoHtml)){if(ss){refreshSeiyakuSummary_();cf.summaryHtml=ss.innerHTML;cf.summaryAutoHtml=cf.summaryHtml;}msg('ご成約内容サマリーにも反映しました。');}
+    else msg('ご成約内容サマリーを手で直しているため自動では入りません。入れるときは「テキスト出力を反映」を押してください。');
+  };
+  [['confVenueNote51','venueNote51'],['confFoodNote51','foodNote51']].forEach(([id,k])=>{const el=document.getElementById(id);if(!el)return;
+    el.oninput=()=>{cf[k]=el.value;clearTimeout(tm);tm=setTimeout(sync,400);};});
+}
+(function(){const r0=renderConfirmation;renderConfirmation=function(){const x=r0.apply(this,arguments);try{notes51Bind_();}catch(e){}return x;};})();
 function venueRentalNotes_(){
   const lines=[];
-  HEARING.forEach(sec=>{if(sec.cat==='ケータリング')return;const m=sectionMemo_(sec.cat);if(m)lines.push(m);});
+  HEARING.forEach(sec=>{if(sec.cat==='ケータリング'||sec.cat==='引継ぎ')return;   // #52 引継ぎは社内用
+    const im=itemMemoLines50_(sec.cat);if(im.length){lines.push('〇'+sec.cat+'備考');im.forEach(x=>lines.push(x));}   // #50
+    const m=sectionMemo_(sec.cat);if(m)lines.push(m);});
   return lines.join('\n');
 }
 // 本予約サマリー(テキスト出力)。GPCMボードのbuildOutput()と同じ「【カテゴリ】＋
@@ -654,7 +722,7 @@ function venueRentalNotes_(){
 // includeHeader=false: ③利用確認書の「ご成約内容サマリー」用。お客様控にも使うため
 // 顧客管理URL・予約管理URL・予約管理番号・見積書URL(社内管理用の情報)は含めない。
 // ①ヒアリングシートの「テキスト出力」は従来通りincludeHeader=trueで含める。
-function buildOutput(includeHeader){
+function buildOutput(includeHeader){   // #48 本予約サマリー：GPCMボードの buildOutput と同じ並び・見出し（TSCMの項目で）
   if(includeHeader==null)includeHeader=true;
   const b=activeBlock();
   const L=[];
@@ -667,44 +735,56 @@ function buildOutput(includeHeader){
   }
   L.push('会場：'+(b.venueName||''));
   if(b.venueAddress)L.push('会場住所：'+b.venueAddress);
-  L.push('会社名：'+q('会社名'));
+  if(q('会社名'))L.push('会社名/団体名：'+q('会社名'));
   L.push('担当者：'+withSama(q('担当者')));
   const d=q('利用日'),tm=q('利用時間');
   L.push('ご予約日時：'+d+(tm?' '+tm:''));
-  const headcount=q('来場人数');
-  L.push('人数：'+(headcount?headcount+'名':''));
+  L.push('人数：'+withN(q('来場人数')||''));
+  if(String(q('用途')||'').trim())L.push('用途：'+String(q('用途')).trim());
   if(getEl('飲食有無'))L.push('飲食有無：'+foodText_());
-  L.push('用途：'+q('用途'));
-
-  const equipLines=[];
-  const proj=q('プロジェクター・スクリーン'); if(proj&&proj!=='なし')equipLines.push('・プロジェクター・スクリーン：'+proj);
-  const mic=q('マイク'); if(mic&&mic!=='無し')equipLines.push('・マイク：'+mic);
-  if(equipLines.length){L.push('');L.push('【設備】');equipLines.forEach(x=>L.push(x));}
-
-  const cateringKind=q('ケータリング区分');
-  if(cateringKind&&cateringKind!=='なし'){
+  if(q('レイアウト提案'))L.push('レイアウト：'+layoutText_());
+  L.push('事前レイアウト：'+(q('事前レイアウト')||'なし'));
+  rakuLines48_().forEach(x=>L.push(x));
+  const anshin=q('スペース安心補償');if(anshin&&anshin!=='なし')L.push('スペース安心補償：'+anshin);
+  const opt=tscmOptLines_();
+  L.push('');L.push('【利用オプション】');if(opt.length)opt.forEach(x=>L.push(x));else L.push('・なし');
+  const fv=q('飲食有無'),kbn=q('ケータリング区分');
+  const showCatering=fv?(isOwnFood41_(fv)||fv==='併用'):(kbn&&kbn!=='なし'&&kbn!=='持込');
+  if(showCatering){
     L.push('');L.push('【ケータリング詳細】');
-    L.push('ケータリング区分：'+cateringKind);
-    L.push('お食事人数：'+(q('お食事人数')||'')+'名'+(q('飲み放題のみ人数')?'　飲み放題のみ：'+q('飲み放題のみ人数')+'名':''));  // GPCMと揃える(#33)・#43 値があるときだけ
-    const meal=q('食事プラン'); if(meal)L.push('食事プラン：'+meal);
-    const mealTime=serveTimeText_('食事プラン（提供時間帯）'); if(mealTime)L.push('食事提供時間帯：'+mealTime);
-    const drink=q('ドリンクタイプ'); if(drink)L.push('ドリンクタイプ：'+drink);
-    {const _dxn=drinkExtensionNote_();if(_dxn)L.push(_dxn);}  // ※飲み放題延長あり:〇〇分 (#32)
-    const drinkTime=serveTimeText_('ドリンクタイプ（提供時間帯）'); if(drinkTime)L.push('飲み放題提供時間帯：'+drinkTime);
+    L.push('お食事プラン：'+(q('食事プラン')||''));
+    L.push('ドリンクプラン：'+(q('ドリンクタイプ')||''));
+    {const _dxn=drinkExtensionNote_();if(_dxn)L.push(_dxn);}   // ※飲み放題延長あり:〇〇分 (#32)
+    L.push('お食事人数：'+(q('お食事人数')||'')+'名'+(q('飲み放題のみ人数')?'　飲み放題のみ：'+q('飲み放題のみ人数')+'名':''));   // #33・#43
+    L.push('ケータリング時間：'+serveTimeText_('食事プラン（提供時間帯）'));
+    L.push('飲み放題時間：'+serveTimeText_('ドリンクタイプ（提供時間帯）'));
   }
-
-  const freeOn=ensureFreeFees_(b).filter(freeFeeOn_);
-  if(freeOn.length){
-    L.push('');L.push('【会場固有オプション】');
-    freeOn.forEach(o=>L.push('・'+(o.name||'(品目名未入力)')+'：あり'));
-  }
-  const venueNotes=venueRentalNotes_();
-  if(venueNotes){L.push('');L.push('【会場貸出重要事項】');venueNotes.split('\n').forEach(x=>L.push(x));}
-  const foodNotes=foodServiceNotes_();
-  if(foodNotes){L.push('');L.push('【飲食提供重要事項】');foodNotes.split('\n').forEach(x=>L.push(x));}
+  tscmMochikomiLines_().forEach(x=>L.push(x));
+  {const n51=notes51_();   // #51 ③利用確認書タブで入れたときだけ（備考メモ・セクションメモからは作らない）
+    if(n51.v){L.push('');L.push('【会場利用備考】');n51.v.split('\n').forEach(x=>L.push(x));}
+    if(n51.f){L.push('');L.push('【飲食提供共有事項】');n51.f.split('\n').forEach(x=>L.push(x));}}
   return L.join('\n');
 }
-function doExport(){document.getElementById('outText').value=buildOutput();}
+// #48 見出しが本文の先頭にすでにあれば重ねない（GPCM notesHead157_ と同じ）
+function notesHead48_(t,head){t=String(t||'').trim();if(!t)return '';if(t.indexOf(head)===0)return t;return head+'\n'+t.split('\n').filter(x=>x.trim()!==head).join('\n');}
+// #48 ラクラクパックの行（前日共有と同じ書き方：フル＝あり、ライト＝【片付込】）
+function rakuLines48_(){
+  const rk=q('ラクラクパック'),rkm=qmemo('ラクラクパック');
+  if(rk==='フル')return ['ラクラクパック：あり'+(rkm?'（'+rkm+'）':'')];
+  if(rk==='ライト')return ['ラクラクパック：なし','【片付込】ラクラクパック：あり'+(rkm?'（'+rkm+'）':'')];
+  return ['ラクラクパック：なし'];
+}
+// #48 本予約サマリー・最終確定・前日共有の末尾に「■前日共有リンク：」（GPCMボード #201/#218/#242 と同じ。未保存の案件は保存後に押し直す）
+function zenLink48_(t,btn){
+  const base=t.value.replace(/\s+$/,'');
+  const put=url=>{if(t.value.indexOf(base)!==0)return;t.value=base+'\n\n■前日共有リンク：'+url;};
+  if(!currentCaseId){put('（案件を保存してから、もう一度「'+btn+'」を押すと入ります）');return;}
+  put('発行中…');
+  google.script.run.withSuccessHandler(r=>{put(r&&r.ok?r.url:'（発行できませんでした。ボード側で再度お試しください）');})
+    .withFailureHandler(()=>{put('（発行できませんでした。ボード側で再度お試しください）');})
+    .apiIssueConfirmShareLink(currentCaseId,activeBlock().id);
+}
+function doExport(){const t=document.getElementById('outText');t.value=buildOutput();zenLink48_(t,'本予約サマリーを生成');}
 const WEEKDAY_JP_=['日','月','火','水','木','金','土'];
 // #231 日本の祝日と曜日表示（ボード・予約システム・飲食カレンダー共通。サーバー(GAS)・画面のどちらでも動く素のJS）
 // 正本はこのファイル。各プロジェクトへは中身をそのまま写す（関数名は衝突しないよう jp231 で始める）。
@@ -949,8 +1029,8 @@ function tmplIsshukan_(amountLine){
     +'〇【利用オプション】\n'+(tscmOptLines_().length?tscmOptLines_().join('\n'):'・なし')+'\n'
     +(tscmMochikomiLines_().length?(tscmMochikomiLines_().join('\n')+'\n'):'')
     +'〇支払い方法：'+payMethodText_()+'\n'
-    +(foodServiceNotes_()?('【飲食提供備考】\n'+foodServiceNotes_()+'\n'):'')   // #40 GPCM と同じ
-    +(venueRentalNotes_()?('【会場利用備考】\n'+venueRentalNotes_()):'')
+    +(notes51_().f?('【飲食提供共有事項】\n'+notes51_().f+'\n'):'')   // #51 ③利用確認書タブで入れたときだけ
+    +(notes51_().v?('【会場利用備考】\n'+notes51_().v+'\n'):'')
     +shimbashi;
 }
 // レイアウト提案を「〇〇形式」の表記にする(GPCMボードのlayoutText_と同じ)。
@@ -965,7 +1045,7 @@ function layoutText_(){
   return v.indexOf('形式')>-1?v:(v+'形式');
 }
 // 前日共有。GPCMボードの「前日共有(テキスト)」と同じ文面・並びにそろえている
-// (TSCMには共有リンクの仕組みが無いため、テキスト版のみ)。GPCMにあって
+// (#48 末尾に前日共有リンク。#47 で共有リンクができた)。GPCMにあって
 // TSCMのヒアリング項目に無いもの(クローク・受付・バーカウンター等)は出さない。
 // 【利用オプション】には設備と、①で「あり」にした会場固有オプションを載せる。
 function tmplZenjitsu_(){
@@ -977,10 +1057,7 @@ function tmplZenjitsu_(){
   const anshin=q('スペース安心補償');
   const b=activeBlock();
   const dateTime=formatDateJp_(q('利用日'))+(q('利用時間')||'〇〇：〇〇～〇〇：〇〇');
-  const optLines=[];
-  const proj=q('プロジェクター・スクリーン'); if(proj&&proj!=='なし'&&proj!=='無し')optLines.push('・プロジェクター・スクリーン：'+proj);
-  const mic=q('マイク'); if(mic&&mic!=='なし'&&mic!=='無し')optLines.push('・マイク：'+mic);
-  ensureFreeFees_(b).filter(freeFeeOn_).forEach(o=>optLines.push('・'+(o.name||'(品目名未入力)')+'：あり'));
+  const optLines=tscmOptLines_();   // #48 設備・お茶・水（#46）・会場固有オプション（本予約サマリー・成約報告と同じ）
   const kbn=q('ケータリング区分');
   let cateringBlock='';
   // 【ケータリング詳細】は飲食有無が自社/併用、【持込詳細】は持込/併用のとき出す(GPCMと同じ考え方)。
@@ -1194,7 +1271,7 @@ function doExportTmpl(kind){
   if(kind==='houkoku'||kind==='isshukan'){
     const t=document.getElementById('outText');
     const label=(kind==='houkoku')?'現時点での金額':'確定金額';
-    const build=(amountLine)=>{t.value=(kind==='houkoku'?tmplHoukoku_(amountLine):tmplIsshukan_(amountLine));};
+    const build=(amountLine)=>{t.value=(kind==='houkoku'?tmplHoukoku_(amountLine):tmplIsshukan_(amountLine));if(kind==='isshukan')zenLink48_(t,'最終確定');};   // #48
     const url=mitsumoriLinkUrl_();
     if(!url){build('');return;}
     t.value='見積書(ジョブカン)の金額を読み取り中…';
@@ -1208,6 +1285,7 @@ function doExportTmpl(kind){
   }
   const fn=kind==='yoyakuflow'?tmplYoyakuFlow_:tmplZenjitsu_;
   document.getElementById('outText').value=fn();
+  if(kind==='zenjitsu')zenLink48_(document.getElementById('outText'),'前日共有');   // #48
 }
 // LINE等の一部アプリはコピー元がLF(\n)のみだと改行のたびに空行が入って
 // 表示されることがあるため、クリップボードにはCRLF(\r\n)に正規化して渡す
@@ -1271,7 +1349,7 @@ function handleLayoutFile_(f,key){
   if(!/^image\//.test(f.type||'')){alert('画像ファイル（PNG・JPEG等）をドロップしてください。');return;}
   const box=document.getElementById(key+'-preview');const nm=document.getElementById(key+'-name');
   const tk=APU.start(f,'レイアウト図');const rd=new FileReader();tk.reader(rd);rd.onerror=()=>tk.ng('読み込めませんでした');rd.onload=e=>{
-    tk.ok('取り込みました（保存で案件に入ります）');
+    tk.ok('取り込みました（画像は案件に保存されません。PDFを作る直前に取り込んでください）');
     if(box)box.innerHTML='<img src="'+e.target.result+'" onclick="showImgFull_(this.src)">';if(nm)nm.textContent=f.name;
     const b=activeBlock();if(!b.layoutImgs)b.layoutImgs={};b.layoutImgs[key]={data:e.target.result,name:f.name};
   };rd.readAsDataURL(f);
@@ -1300,7 +1378,7 @@ function renderLayout(){
     <div style="font-size:11px;color:#94a3b8;margin-top:6px">「次回レイアウト作成」が「あり」の場合のみ、PDFに反映されます。</div></div>
   <div class="cfg"><h3>◆レイアウト図PDF作成</h3>
     <div style="font-size:12px;color:#94a3b8;margin-bottom:8px">アップロードしたレイアウト図だけを、利用確認書とは別に横向きPDFとして書き出します（画像1枚につき1ページ、メモ欄を隣に配置）。</div>
-    <button class="toolbtn" onclick="makeLayoutPdf()">📄 レイアウト図PDFを作成</button>
+    <button class="toolbtn" onclick="makeLayoutPdf()">レイアウト図PDFを作成</button>
     <div id="layoutPdfResult" style="font-size:12px;color:#94a3b8;margin-top:8px"></div></div>`;
 }
 function collectLayoutPdfPayload_(){
@@ -1310,16 +1388,21 @@ function collectLayoutPdfPayload_(){
     layoutDayImg:imgs.day?imgs.day.data:'',layoutDayMemo:memo.day||'',
     layoutNextImg:(nextOn&&imgs.next)?imgs.next.data:'',layoutNextMemo:nextOn?(memo.next||''):''};
 }
+// #49 PDFの中身を受け取り、元の名前で保存する（DriveのURLは使わない。GPCM #129/#130 と同じ）
+function ts49Save_(r,box){
+  if(!r||!r.b64){if(box){box.textContent='PDF作成エラー';box.style.color='#c62828';}return;}
+  const bin=atob(r.b64),u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);
+  const url=URL.createObjectURL(new Blob([u],{type:r.mime||'application/pdf'})),name=r.fileName||'利用確認書.pdf';
+  if(box){box.textContent='作成しました：';box.style.color='';const a=document.createElement('a');a.href=url;a.download=name;a.style.color='#0066cc';a.textContent=name;box.appendChild(a);box.appendChild(document.createTextNode(' （保存しました。ダウンロードから開けます）'));}
+  const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+}
 function makeLayoutPdf(){
   const b=activeBlock();const imgs=b.layoutImgs||{};
   const box=document.getElementById('layoutPdfResult');
   if(!imgs.day&&!(b.layoutNextEnabled&&imgs.next)){if(box)box.textContent='レイアウト図が未アップロードです。先に画像を選択してください。';return;}
   const d=collectLayoutPdfPayload_();
   if(box)box.textContent='作成中…';
-  google.script.run.withSuccessHandler(function(r){
-      if(box)box.innerHTML='作成しました：<a href="'+r.fileUrl+'" target="_blank" style="color:#2563eb">'+esc(r.fileName)+'</a>';
-      window.open(r.fileUrl,'_blank');
-    })
+  google.script.run.withSuccessHandler(function(r){ts49Save_(r,box);})   // #49
     .withFailureHandler(function(e){ if(box)box.textContent='PDF作成エラー: '+e; })
     .generateLayoutPdf(JSON.stringify(d));
 }
@@ -1440,7 +1523,7 @@ function syncRichEdit_(el){
   if(el.id==='seiyakuSummary')cf.summaryHtml=el.innerHTML;
   else if(el.id==='staffShareEdit')cf.staffHtml=el.innerHTML;
 }
-function refreshSeiyakuSummary_(){const el=document.getElementById('seiyakuSummary');if(!el)return;el.textContent=buildOutput(false);syncRichEdit_(el);}
+function refreshSeiyakuSummary_(){const el=document.getElementById('seiyakuSummary');if(!el)return;el.textContent=buildOutput(false);syncRichEdit_(el);try{ensureConf_(activeBlock()).summaryAutoHtml=el.innerHTML;}catch(e){}}   // #51
 function toNum_(v){const n=Number(v);return isNaN(n)?0:n;}
 // #46 お茶・水のケース発注：①のケース数 → 料金表（共通オプション）の数量
 const TEA46_=[['TEA24','ペットボトル飲料（お茶）'],['WATER24','ペットボトル飲料（水）']];
@@ -1570,6 +1653,7 @@ function renderConfirmation(){
   <div class="cfg"><h3>◆立会スタッフ共有事項（スタッフ用のみ・編集可／共有事項テンプレ／太字・文字色を選択して変更可）</h3>
     <div class="richbar">${richToolbarHtml()}</div>
     <div id="staffShareEdit" class="richedit" contenteditable="true" style="min-height:200px">${cf.staffHtml!=null?sanitizeRichHtmlClient_(cf.staffHtml):esc(STAFF_TEMPLATE)}</div></div>
+  ${notes51Html_(cf)}
   <div class="cfg"><h3>◆追加料金</h3><div style="font-size:11px;color:#94a3b8;margin-bottom:6px">単価は品目ごとに【税別/税込】表記（共通オプション・料金マスタ準拠、この案件限定で品目・単価を編集・追加・削除できます）。①ヒアリングシートの「会場固有オプション」で「あり」にした項目もここに表示されます。数量・税抜合計は当日記入。当日追加分合計・維持管理費・消費税・合計金額は当日実際の数量確定後に手計算・記入するため空欄で出力されます。</div>
     <label class="inl" style="margin-bottom:6px">維持管理費 <select id="mgmtFeeSel"><option value="あり" ${cf.mgmtFee==='あり'?'selected':''}>あり</option><option value="なし" ${cf.mgmtFee==='なし'?'selected':''}>なし</option></select></label>
     <table class="fee"><thead><tr><th>品目</th><th>単価</th><th>数量</th><th>税抜合計</th><th></th></tr></thead><tbody id="feeTbody">${(stdRows+freeRows)||'<tr><td colspan="5" style="text-align:center;color:#64748b">品目がありません</td></tr>'}</tbody><tfoot>
@@ -1633,7 +1717,7 @@ function renderConfirmation(){
   updatePayNote();
   const ss=document.getElementById('seiyakuSummary');
   if(ss){
-    if(cf.summaryHtml==null){ss.textContent=buildOutput(false);cf.summaryHtml=ss.innerHTML;}
+    if(cf.summaryHtml==null){ss.textContent=buildOutput(false);cf.summaryHtml=ss.innerHTML;cf.summaryAutoHtml=cf.summaryHtml;}   // #51
     ss.oninput=()=>syncRichEdit_(ss);
   }
   const stfEl=document.getElementById('staffShareEdit'); if(stfEl)stfEl.oninput=()=>syncRichEdit_(stfEl);
@@ -1857,10 +1941,7 @@ function makeConfPdf(variant){
   const d=collectConfPayload_(variant);
   const box=document.getElementById('pdfResult');
   if(box)box.textContent='作成中…';
-  google.script.run.withSuccessHandler(function(r){
-      if(box)box.innerHTML='作成しました：<a href="'+r.fileUrl+'" target="_blank" style="color:#2563eb">'+esc(r.fileName)+'</a>';
-      window.open(r.fileUrl,'_blank');
-    })
+  google.script.run.withSuccessHandler(function(r){ts49Save_(r,box);})   // #49
     .withFailureHandler(function(e){ if(box)box.textContent='PDF作成エラー: '+e; })
     .generateConfirmationPdf(JSON.stringify(d));
 }
@@ -1973,4 +2054,509 @@ function vtc221Payload_(){
     mealPlan:q('食事プラン'),mealOther:'',mealExtras:[],mealN:mealN,drinkOnlyN:num(q('飲み放題のみ人数')),people:people,
     drinkPlan:q('ドリンクタイプ'),extMin:num(q('飲み放題延長分数')),kampai:[],extraNote:''};
 }
+// hk259:start
+const HK259_CFG_={"baseCat":"基本情報","time":"利用時間","meal":"食事プラン","food":"飲食有無","layout":"レイアウト提案","quote":"","opCats":["設備","運営側オプション","ケータリング"],"foodCats":["ケータリング"],"foodExtra":["飲食有無","お食事人数","飲み放題のみ人数"]};
+// #259（TSCM #52）METAの下の「引継ぎ」セクション。#261（TSCM #55）並び替え・【基本内容】【OP項目】は本物の欄の写し。GPCM・TSCM 共通の部品（HK259_CFG_ だけボードごとに違う）
+//   ・項目の並べ替えはコード側（会場マスタは書き換えない）。保存のキーは項目名のまま
+//   ・「ボードに反映」で①基本内容以下へ入れる。欄の無いもの（金額・最低保証・希望の中身）は、その項目の備考メモへ
+//   ・テンプレの文面を貼り付けて読み取る。読み取れない行は引継ぎの備考メモへ
+//   ・オプション・飲食は、下のセクションの本物の欄とその場で連動する（値を二重に持たない）
+const HK259_CAT_='引継ぎ';
+const HK259_YN_=['あり','なし'];
+const HK259_LAYOUTS_=['スクール形式','スクール形式（スクエア可）','セミナー形式','立食','半立食','着席'];
+const HK259_FROM_=['挨拶','仮予約リマインド','見積り発行','電話','内見'];
+const HK259_APO_=['本日明日中','2・3日中','週明け'];
+function hk259Items_(){
+  return {
+    plan:[
+      {item:'提案プラン金額',type:'text',ph:'○○プラン：○○円税込～'},
+      {item:'最低保証（さいほ）',type:'text',ph:'○○円税込～'}],
+    ask:[
+      {item:'見積り希望',type:'select',options:HK259_YN_},
+      {item:'見積り希望の内容',type:'textarea',ph:'内容は？どういう想定？'},
+      {item:'レイアウト提案希望',type:'select',options:HK259_YN_},
+      {item:'内見',type:'select',options:HK259_YN_},
+      {item:'内見案内メール',type:'select',options:['済','未']},
+      {item:'仮予約希望',type:'select',options:HK259_YN_},
+      {item:'確定の見込み',type:'text'}],   // #262 検討期間：選ぶか、その他で自由入力（画面は hk259Kentou_）
+    tail:[
+      {item:'どこから',type:'select',options:HK259_FROM_},
+      {item:'次回アポ',type:'select',options:HK259_APO_}]
+  };
+}
+// 引継ぎに出す見出し（この項目の前に入れる）
+const HK259_SUBS_={'提案プラン金額':'【提示内容】','見積り希望':'【ご希望】','懸念・争点':'【お客様からの相談内容・懸念点】','どこから':'【次回対応/アポ】'};
+const HK259_LABEL_={'提案プラン金額':'提示プラン・金額','見積り希望':'見積書作成希望','懸念・争点':'相談内容・懸念点','内見':'内見希望','内見案内メール':'内見メールで引継ぎ先担当者を案内','確定の見込み':'検討期間'};
+// #261 前の版で入れた欄（いまは基本内容・OP項目の本物の欄で入れる）。読み込んだときに今の欄へ移す
+const HK259_OLD_=['提案中プラン','提案プラン名','提案利用時間','希望レイアウト'];
+function hk259Mk_(d){return {item:d.item,type:d.type,options:d.options?d.options.slice():null,value:'',memo:'',hk259ph:d.ph||''};}
+// HEARING を組み替える（何度呼んでも同じ形）
+function hk259Schema_(){
+  const C=HK259_CFG_;if(!Array.isArray(HEARING)||!HEARING.length)return;
+  if(HEARING.some(s=>s.cat===HK259_CAT_))return;
+  const meta=HEARING.findIndex(s=>s.cat==='META'),base=HEARING.find(s=>s.cat===C.baseCat);if(meta<0||!base)return;
+  const i=base.items.findIndex(it=>it.item==='見積書URL');
+  const moved=i>-1?base.items.splice(i):[];
+  // #263 見積書URLは①基本内容の元の位置に戻す（引継ぎには見積書作成希望 あり/なし だけ）
+  // #264 利用事例共有・ロゴ事例も①基本内容へ（予約システム→ボードの反映先。項目名＝キーは変えない）
+  ['見積書URL','利用事例共有','ロゴ事例'].forEach(n=>{const q=moved.findIndex(it=>it.item===n);if(q>-1)base.items.push(moved.splice(q,1)[0]);});
+  const take=(name,def)=>{const k=moved.findIndex(it=>it.item===name);if(k>-1)return moved.splice(k,1)[0];
+    for(const s of HEARING){const j=s.items.findIndex(it=>it.item===name);if(j>-1)return s.items.splice(j,1)[0];}
+    return hk259Mk_(def);};
+  const T=hk259Items_();
+  const ask=T.ask.map(d=>d.item==='内見'?take('内見',d):hk259Mk_(d));
+  // #261 並び：提示内容 → ご希望 → 相談内容・懸念点 → 見積/内見記録 → 次回対応/アポ
+  const items=[].concat(T.plan.map(hk259Mk_),ask,[take('懸念・争点',{item:'懸念・争点',type:'textarea',ph:'ヒアリングした内容をなるべく細かく'})],moved,T.tail.map(hk259Mk_));
+  HEARING.splice(meta+1,0,{cat:HK259_CAT_,items:items});
+  try{if(typeof CAT_COLOR==='object')CAT_COLOR[HK259_CAT_]='#475569';}catch(e){}
+}
+function hk259Esc_(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function hk259Sec_(){const m=document.querySelector('#hearing [data-sectionmemo="'+HK259_CAT_+'"]');return m?m.closest('.cat'):null;}
+function hk259Row_(item){const el=getEl(item);return el?el.closest('.row'):null;}
+function hk259Fire_(el){try{el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}catch(e){}}
+function hk259Memo_(item){const el=getEl(item);if(!el)return null;const fl=el.closest('.field');return fl?fl.querySelector('.memo:not([data-sectionmemo])'):null;}
+// 備考メモへ足す（同じ文がもう入っていれば足さない）
+function hk259AddMemo_(item,text){const mm=hk259Memo_(item);if(!mm||!text)return false;const cur=String(mm.value||'').trim();if(cur.indexOf(text)>-1)return false;mm.value=cur?cur+'／'+text:text;hk259Fire_(mm);return true;}
+function hk259Opts_(el){return el&&el.tagName==='SELECT'?[...el.options].map(o=>o.value).filter(Boolean):[];}
+function hk259Norm_(s){return String(s||'').normalize('NFKC').replace(/[\s（）()・\-ー]/g,'').toLowerCase();}
+// ===== 画面：見出し・ボタン・連動欄 =====
+function hk259Decorate_(){
+  const sec=hk259Sec_();if(!sec||sec._hk259)return;sec._hk259=true;sec.classList.add('hk259');
+  const body=sec.querySelector(':scope>.body');if(!body)return;
+  // 見出し
+  Object.keys(HK259_SUBS_).forEach(k=>{const r=hk259Row_(k);if(!r)return;const d=document.createElement('div');d.className='hk259-sub';d.textContent=HK259_SUBS_[k];r.parentNode.insertBefore(d,r);});
+  // 見積/内見記録＝相談内容・懸念点の次から、どこからの前まで（①から移した欄）
+  const hkItems=(HEARING.find(s=>s.cat===HK259_CAT_)||{items:[]}).items,uk=hkItems.findIndex(it=>it.item==='懸念・争点'),ui=uk>-1&&hkItems[uk+1]&&hkItems[uk+1].item!=='どこから'?uk+1:-1;
+  const firstMoved=ui>-1?hkItems[ui]:null;
+  if(firstMoved){const r=hk259Row_(firstMoved.item);if(r){const d=document.createElement('div');d.className='hk259-sub';d.textContent='【見積/内見記録】';r.parentNode.insertBefore(d,r);}}
+  // 表示名・入力例
+  Object.keys(HK259_LABEL_).forEach(k=>{const r=hk259Row_(k);const l=r&&r.querySelector('.lbl');if(l&&l.firstChild&&l.firstChild.nodeType===3)l.firstChild.nodeValue=HK259_LABEL_[k];});
+  (HEARING.find(s=>s.cat===HK259_CAT_)||{items:[]}).items.forEach(it=>{if(!it.hk259ph)return;const el=getEl(it.item);if(el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA'))el.placeholder=it.hk259ph;});
+  // 上部：貼り付けて読み取る
+  const top=document.createElement('div');top.className='hk259-top';
+  top.innerHTML='<p class="hk259-note">お問い合わせの対応内容を、次の担当に引き継ぐための欄です（社内用。お客様向けの書類・本予約サマリーには出ません）。【基本内容】【OP項目】は下のセクションと同じ欄で、ここで入れるとそのまま入ります。【提示内容】【ご希望】は「ボードに反映」で下の欄の備考メモへ入ります。</p>'
+    +'<details class="hk259-paste"><summary>引継ぎの文面を貼り付けて読み取る</summary>'
+    +'<label for="hk259Text" class="hk259-lab">引継ぎの文面をそのまま貼り付けてください（読み取れない行は備考メモへ入ります）</label>'
+    +'<textarea id="hk259Text" rows="8" placeholder="【提示内容】&#10;飲食込み&#10;スタンダードプラン：6,600円税込～&#10;さいほ：330,000円税込～&#10;利用時間 18:00〜21:00&#10;【ご希望】&#10;見積り希望：あり …"></textarea>'
+    +'<div class="hk259-bar"><button type="button" class="hk259-btn" id="hk259ReadBtn">読み取って欄に入れる</button></div></details>';
+  body.insertBefore(top,body.firstChild);
+  // #261 【基本内容】【OP項目】：下のセクションの欄をそのまま並べる（値は本物の欄と連動。二重に持たない）
+  const op=document.createElement('div');op.className='hk259-mirror';
+  const firstRow=hk259Row_('提案プラン金額');const firstSub=firstRow&&firstRow.previousElementSibling&&firstRow.previousElementSibling.classList.contains('hk259-sub')?firstRow.previousElementSibling:firstRow;
+  if(firstSub)firstSub.parentNode.insertBefore(op,firstSub);else body.appendChild(op);
+  hk259BuildMirror_(op);
+  // 下部：ボードに反映
+  const act=document.createElement('div');act.className='hk259-act';
+  act.innerHTML='<div class="hk259-bar"><button type="button" class="hk259-btn pri" id="hk259ApplyBtn">ボードに反映</button></div><div id="hk259Msg" class="hk259-msg" role="status" aria-live="polite"></div>';
+  const apo=hk259Row_('次回アポ');if(apo&&apo.nextSibling)apo.parentNode.insertBefore(act,apo.nextSibling);else body.appendChild(act);
+  // 引継ぎのセクションメモ＝備考メモ
+  const sm=sec.querySelector('[data-sectionmemo="'+HK259_CAT_+'"]');
+  if(sm){sm.placeholder='読み取れなかった内容はここに入ります';const l=sm.closest('.row')&&sm.closest('.row').querySelector('.lbl');if(l)l.textContent='備考メモ';}
+  try{hk259Kentou_();}catch(e){console.warn('hk262',e);}
+  // 動き
+  top.querySelector('#hk259ReadBtn').onclick=hk259Read_;
+  act.querySelector('#hk259ApplyBtn').onclick=hk259Apply_;
+  // 連動欄の操作は、この欄の中だけで止め、本物の欄の変更として流す
+  ['input','change'].forEach(ev=>op.addEventListener(ev,e=>{const p=e.target&&e.target.closest&&e.target.closest('[data-hk259]');if(!p)return;e.stopPropagation();hk259Push_(p,ev);}));
+  op.addEventListener('focusin',e=>{const p=e.target&&e.target.closest&&e.target.closest('[data-hk259]');if(p)hk259Pull_(p);});
+}
+// ===== #261 【基本内容】【OP項目】：本物の欄の写し =====
+function hk259CatEl_(cat){const m=document.querySelector('#hearing [data-sectionmemo="'+cat+'"]');return m?m.closest('.cat'):null;}
+function hk259CatTitle_(c){const sp=c&&c.querySelector(':scope>.head>span');return sp?sp.textContent.trim():'';}
+function hk259CtlOf_(row){return row.querySelector('.ctl [data-item]')||row.querySelector('[data-item]');}
+function hk259RowsOf_(c){
+  const body=c&&c.querySelector(':scope>.body');if(!body)return [];
+  return [...body.querySelectorAll('.row')].filter(r=>{if(r.closest('.hk259')||r.querySelector('[data-sectionmemo]'))return false;if(r.parentElement&&r.parentElement.closest('.row'))return false;
+    const el=hk259CtlOf_(r);if(!el)return false;const n=el.getAttribute('data-item')||'';
+    if(n.indexOf('メニュー:')===0||el.classList.contains('urllist'))return false;return true;});
+}
+function hk259Clone_(real,item,id){
+  const c=real.cloneNode(true);
+  [c].concat([...c.querySelectorAll('*')]).forEach(x=>{x.removeAttribute('id');x.removeAttribute('data-item');[...x.attributes].forEach(a=>{if(/^on/i.test(a.name))x.removeAttribute(a.name);});if(x.type==='radio')x.removeAttribute('name');});
+  c.setAttribute('data-hk259',item);if(/^(SELECT|INPUT|TEXTAREA)$/.test(c.tagName))c.id=id;
+  try{writeCtl(c,readCtl(real));}catch(e){}
+  return c;
+}
+function hk259MirrorRow_(row,k){
+  const real=hk259CtlOf_(row),item=real.getAttribute('data-item'),id='hk259m_'+k;
+  const lb=row.querySelector('.lbl'),txt=lb?lb.textContent.trim():item;
+  const d=document.createElement('div');d.className='row hk259-mrow';d.setAttribute('data-hk259row',item);
+  const l=document.createElement('div');l.className='lbl';
+  const lab=document.createElement('label');lab.textContent=txt;if(/^(SELECT|INPUT|TEXTAREA)$/.test(real.tagName))lab.htmlFor=id;l.appendChild(lab);
+  const fl=document.createElement('div');fl.className='field';const ct=document.createElement('div');ct.className='ctl';ct.appendChild(hk259Clone_(real,item,id));fl.appendChild(ct);
+  d.appendChild(l);d.appendChild(fl);return d;
+}
+function hk259BuildMirror_(box){
+  const C=HK259_CFG_;let k=0;box.innerHTML='';
+  const sub=(t,n)=>{const h=document.createElement('div');h.className='hk259-sub';h.textContent=t;box.appendChild(h);if(n){const p=document.createElement('p');p.className='hk259-note';p.textContent=n;box.appendChild(p);}};
+  const base=hk259CatEl_(C.baseCat);
+  sub('【基本内容】');
+  if(base)hk259RowsOf_(base).forEach(r=>box.appendChild(hk259MirrorRow_(r,k++)));
+  sub('【OP項目】','聞けたところまで「表示する」で開いてください。ここで入れると下のセクションの同じ欄に入ります。');
+  // #262 OP項目はボタンで開く（開いた状態は、この画面を開いている間は描き直しても保つ）
+  const bar=document.createElement('div');bar.className='hk259-bar';box.appendChild(bar);
+  const seen=[];(C.opCats||[]).forEach(cat=>{const c=hk259CatEl_(cat);if(!c||seen.indexOf(c)>-1)return;seen.push(c);
+    const rows=hk259RowsOf_(c);if(!rows.length)return;
+    const t=hk259CatTitle_(c)||cat,pid='hk259Grp'+seen.length,open=!!HK259_OPEN_[t];
+    const btn=document.createElement('button');btn.type='button';btn.className='hk259-btn';btn.setAttribute('aria-controls',pid);btn.setAttribute('aria-expanded',open?'true':'false');
+    const lab=()=>t+(btn.getAttribute('aria-expanded')==='true'?'を閉じる':'を表示する');btn.textContent=lab();bar.appendChild(btn);
+    const dt=document.createElement('div');dt.className='hk259-grp';dt.id=pid;dt.hidden=!open;
+    const h=document.createElement('div');h.className='hk259-ph';h.textContent=t;dt.appendChild(h);
+    rows.forEach(r=>dt.appendChild(hk259MirrorRow_(r,k++)));box.appendChild(dt);
+    btn.onclick=()=>{const o=dt.hidden;dt.hidden=!o;HK259_OPEN_[t]=o;btn.setAttribute('aria-expanded',o?'true':'false');btn.textContent=lab();if(o){hk259SyncAll_();}};});
+  hk259Vis_();
+}
+// 写し → 本物（文字は入力ごとに値だけ、確定で change）
+function hk259Push_(p,ev){const real=getEl(p.getAttribute('data-hk259'));if(!real)return;
+  const v=readCtl(p);if(readCtl(real)!==v)writeCtl(real,v);
+  try{real.dispatchEvent(new Event('input',{bubbles:true}));if(ev==='change')real.dispatchEvent(new Event('change',{bubbles:true}));}catch(e){}
+  hk259Vis_();}
+// 本物 → 写し
+function hk259Pull_(p){const real=getEl(p.getAttribute('data-hk259'));if(!real)return;
+  if(p.tagName==='SELECT'){const a=[...real.options].map(o=>o.value+'|'+o.textContent).join(','),b=[...p.options].map(o=>o.value+'|'+o.textContent).join(',');if(a!==b)p.innerHTML=real.innerHTML;}
+  const v=readCtl(real);if(readCtl(p)!==v)writeCtl(p,v);}
+const HK259_OPEN_={};
+function hk259SyncAll_(){document.querySelectorAll('#hearing .hk259-mirror [data-hk259]').forEach(p=>{try{hk259Pull_(p);}catch(e){}});hk259Vis_();try{hk259KentouSync_();}catch(e){}}
+// ===== #262 検討期間：選択肢＋「その他（入力）」。保存は文字のまま（確定の見込み） =====
+const HK259_KENTOU_=['1週間で確定できそう','時間がかかりそう'];
+function hk259Kentou_(){
+  const real=getEl('確定の見込み');if(!real||real._hk262)return;real._hk262=true;
+  const ctl=real.closest('.ctl')||real.parentNode;real.hidden=true;real.setAttribute('aria-hidden','true');real.tabIndex=-1;
+  const lb=real.closest('.row')&&real.closest('.row').querySelector('.lbl');
+  const sel=document.createElement('select');sel.id='hk262Sel';sel.innerHTML='<option value="">選択</option>'+HK259_KENTOU_.map(o=>'<option>'+hk259Esc_(o)+'</option>').join('')+'<option value="__other">その他（入力する）</option>';
+  const tx=document.createElement('input');tx.type='text';tx.id='hk262Txt';tx.placeholder='検討期間を入力（例：2週間ほど・社内稟議待ち）';tx.hidden=true;tx.className='hk262-txt';
+  if(lb){const l=document.createElement('label');l.htmlFor='hk262Sel';l.textContent=lb.textContent;lb.textContent='';lb.appendChild(l);}
+  tx.setAttribute('aria-label','検討期間（その他）');
+  ctl.insertBefore(sel,real);ctl.insertBefore(tx,real);
+  const put=(v,ev)=>{if(real.value!==v)real.value=v;hk259Fire_(real);};
+  sel.addEventListener('change',e=>{e.stopPropagation();if(sel.value==='__other'){tx.hidden=false;tx.focus();put(tx.value.trim());}else{tx.hidden=true;put(sel.value);}});
+  tx.addEventListener('input',e=>{e.stopPropagation();put(tx.value.trim());});
+  tx.addEventListener('change',e=>e.stopPropagation());
+  hk259KentouSync_();
+}
+function hk259KentouSync_(force){
+  const real=getEl('確定の見込み'),sel=document.getElementById('hk262Sel'),tx=document.getElementById('hk262Txt');if(!real||!sel||!tx)return;
+  const v=String(real.value||'').trim();
+  if(!v){if(force||document.activeElement!==tx){sel.value='';tx.value='';tx.hidden=true;}return;}
+  if(HK259_KENTOU_.indexOf(v)>-1){sel.value=v;tx.hidden=true;}else{sel.value='__other';tx.hidden=false;if(force||document.activeElement!==tx)tx.value=v;}
+}
+// 下で隠れている欄（ケータリング区分などで出ない欄）は写しも隠す
+function hk259Vis_(){document.querySelectorAll('#hearing .hk259-mirror [data-hk259row]').forEach(d=>{const el=getEl(d.getAttribute('data-hk259row'));const r=el&&el.closest('.row');d.hidden=!r||getComputedStyle(r).display==='none'||r.hidden;});
+  // 引継ぎの見出しは、下の欄が全部隠れているときは隠す（TSCMの見積書URLは見積送付しだいで出る）
+  const hb=document.querySelector('#hearing .hk259>.body');if(hb){let cur=null,any=false;const fin=()=>{if(cur)cur.hidden=!any;};[...hb.children].forEach(x=>{if(x.classList.contains('hk259-sub')){fin();cur=x;any=false;}else if(x.classList.contains('row')){if(getComputedStyle(x).display!=='none'&&!x.hidden)any=true;}else{fin();cur=null;}});fin();}
+  // 全部隠れているまとまりは、何を選べば出るかを書く
+  document.querySelectorAll('#hearing .hk259-mirror .hk259-grp').forEach(g=>{const any=[...g.querySelectorAll('[data-hk259row]')].some(d=>!d.hidden);let n=g.querySelector('.hk259-empty');if(!any&&!n){n=document.createElement('p');n.className='hk259-note hk259-empty';n.textContent='【基本内容】の飲食有無など、上の欄を選ぶと表示されます。';g.appendChild(n);}if(n)n.hidden=any;});
+}
+// 下の欄の変更を写しへ
+['change','input'].forEach(ev=>document.addEventListener(ev,function(e){const t=e.target;if(!t||!t.closest||!t.closest('#hearing')||t.closest('.hk259-mirror'))return;const h=t.closest('[data-item]'),n=h&&h.getAttribute('data-item');if(!n)return;
+  document.querySelectorAll('#hearing .hk259-mirror [data-hk259]').forEach(x=>{if(x.getAttribute('data-hk259')===n&&!x.contains(document.activeElement))try{hk259Pull_(x);}catch(err){}});
+  if(ev==='change')setTimeout(hk259Vis_,0);},true));
+// ===== 貼り付けた文面を読み取る =====
+function hk259PickYN_(s){const a=/あり|有り|有/.test(s),n=/なし|無し|無/.test(s);return a&&!n?'あり':(n&&!a?'なし':'');}
+function hk259Time_(s){
+  const m=String(s||'').normalize('NFKC').match(/(\d{1,2})(?:[:時](\d{2}))?\s*[~〜～\-ー－から]+\s*(\d{1,2})(?:[:時](\d{2}))?/);
+  if(!m)return '';const p=(h,mm)=>('0'+(+h)).slice(-2)+':'+(mm||'00');
+  if(+m[1]>24||+m[3]>24)return '';return p(m[1],m[2])+'～'+p(m[3],m[4]);
+}
+function hk259Parse_(txt){
+  const R={vals:{},real:{},rest:[]};let head='',last='';
+  const set=(k,v)=>{if(v)R.vals[k]=v;};
+  const TPL=/^(飲食込み\s*(OR|or|\/|／)\s*箱貸し|○○プラン.*|さいほ\s*[:：]\s*○○.*|ヒアリングした内容をなるべく細かく記載|※内容は？.*|※スクール形式.*セミナー形式.*|1週間で確定出来そう？時間かかりそう？|挨拶\/仮予約リマインド.*|本日明日中・2\.3日中・週明け|内見メールにて引継ぎ先担当者案内\s*済・未)$/;
+  String(txt||'').split(/\r?\n/).forEach(raw=>{
+    const line=raw.trim();if(!line)return;
+    const h=line.match(/^【(.+?)】\s*(.*)$/);
+    if(h){head=h[1];last='';if(h[2])hk259Line_(head,h[2],R,set);return;}
+    if(TPL.test(line))return;   // テンプレのままの行
+    hk259Line_(head,line,R,set);
+  });
+  return R;
+}
+function hk259Line_(head,line,R,set){
+  const kv=line.match(/^(.+?)\s*[:：]\s*(.*)$/),k=kv?kv[1].trim():'',v=kv?kv[2].trim():'';
+  const has=(re)=>re.test(line);
+  if(/提案中|検討中プラン|提示/.test(head)){
+    if(/^飲食込み$/.test(line)){R.real.kind='飲食込み';return;}
+    if(/^箱貸し$/.test(line)){R.real.kind='箱貸し';return;}
+    if(kv&&/さいほ|最低保証/.test(k)){set('最低保証（さいほ）',v);return;}
+    if(has(/^利用時間/)){const t=hk259Time_(line);if(t){R.real.time=t;return;}}
+    if(kv&&/プラン/.test(k)){set('提案プラン金額',k+'：'+v);R.real.plan=k;return;}
+  }
+  if(has(/^見積(り|書)?(作成)?希望/)){const yn=hk259PickYN_(v||line.replace(/^見積(り|書)?(作成)?希望/,''));if(yn){set('見積り希望',yn);R._q=true;return;}}
+  if(has(/^レイアウト提案希望/)){const yn=hk259PickYN_(v||line.replace(/^レイアウト提案希望/,''));if(yn){set('レイアウト提案希望',yn);R._l=true;return;}}
+  if(has(/^内見希望/)){const yn=hk259PickYN_(v||line.replace(/^内見希望/,''));if(yn){set('内見',yn);return;}}
+  if(has(/^内見メール/)){const a=/済/.test(line),b=/未/.test(line);if(a!==b){set('内見案内メール',a?'済':'未');return;}}
+  if(has(/^仮予約希望/)){const yn=hk259PickYN_(v||line.replace(/^仮予約希望/,''));if(yn){set('仮予約希望',yn);return;}}
+  if(kv&&/^検討期間/.test(k)&&v){set('確定の見込み',v);return;}   // #262
+  if(has(/1週間|時間かかり|時間がかかり/)){const a=/確定(出来|でき)そう/.test(line)&&!/時間(が)?かかり/.test(line),b=/時間(が)?かかり/.test(line)&&!/確定(出来|でき)そう/.test(line);if(a||b){set('確定の見込み',a?'1週間で確定できそう':'時間がかかりそう');return;}}
+  if(/^※/.test(line)&&R._l&&!R.real.layout){const hit=HK259_LAYOUTS_.filter(x=>line.indexOf(x.replace('（スクエア可）',''))>-1);
+    if(hit.length===1||(hit.length===2&&/スクエア/.test(line))){R.real.layout=/スクエア/.test(line)?'スクール形式（スクエア可）':hit[0];return;}
+    if(hit.length>2)return;}
+  if(/^※/.test(line)&&R._q&&!R._l){R.vals['見積り希望の内容']=((R.vals['見積り希望の内容']||'')+'\n'+line.replace(/^※\s*/,'')).trim();return;}
+  if(/どこから|次回対応/.test(head)){const hit=HK259_FROM_.filter(x=>line.indexOf(x.replace('見積り','見積'))>-1||line.indexOf(x)>-1);if(hit.length===1){set('どこから',hit[0]);return;}}
+  if(/次回アポ|次回対応/.test(head)){let a='';if(/本日|明日|今日/.test(line))a='本日明日中';else if(/[2２3３]日/.test(line))a='2・3日中';else if(/週明け/.test(line))a='週明け';if(a){set('次回アポ',a);return;}}
+  if(/相談|懸念/.test(head)){R.vals['懸念・争点']=((R.vals['懸念・争点']||'')+'\n'+line).trim();return;}
+  R.rest.push((head?'【'+head+'】':'')+line);
+}
+function hk259Msg_(t,kind){const m=document.getElementById('hk259Msg');if(!m)return;m.textContent=t;m.className='hk259-msg'+(kind?' '+kind:'');}
+function hk259Read_(){
+  const ta=document.getElementById('hk259Text');const txt=ta?ta.value:'';
+  if(!String(txt).trim()){hk259Msg_('貼り付ける欄が空です。文面を貼り付けてから押してください。','err');if(ta)ta.focus();return;}
+  const R=hk259Parse_(txt),done=[];
+  Object.keys(R.vals).forEach(k=>{const el=getEl(k);if(!el)return;const v=R.vals[k];
+    if(el.tagName==='SELECT'&&hk259Opts_(el).indexOf(v)<0){R.rest.push(k+'：'+v);return;}
+    if(el.tagName==='TEXTAREA'&&String(el.value||'').trim()&&String(el.value).indexOf(v)<0)el.value=String(el.value).trim()+'\n'+v;else writeCtl(el,v);
+    hk259Fire_(el);done.push(HK259_LABEL_[k]||k);hk259Flash_(k);});
+  const real=hk259Real_(R.real,R.rest);real.forEach(n=>done.push(n));
+  if(R.rest.length){const sm=document.querySelector('#hearing [data-sectionmemo="'+HK259_CAT_+'"]');if(sm){const add=R.rest.filter(x=>String(sm.value).indexOf(x)<0);if(add.length){sm.value=(String(sm.value||'').trim()?String(sm.value).trim()+'\n':'')+add.join('\n');hk259Fire_(sm);}}}
+  try{hk259KentouSync_();}catch(e){}
+  hk259Msg_((done.length?'読み取って入れた欄：'+done.join('、')+'。':'入れられる欄がありませんでした。')+(R.rest.length?' 読み取れなかった'+R.rest.length+'行は「備考メモ」に入れました。':'')+' 内容を確かめてから「ボードに反映」を押してください。',done.length?'ok':'err');
+}
+// #261 飲食込み/箱貸し・プラン名・利用時間・希望レイアウトは下の本物の欄へ（空のときだけ。合わなければ備考メモ行へ）
+function hk259Real_(o,rest){
+  const C=HK259_CFG_,out=[];o=o||{};
+  const v=n=>{const el=getEl(n);return el?String(readCtl(el)||'').trim():'';};
+  const put=(n,val)=>{const el=getEl(n);if(!el||!val)return false;if(el.tagName==='SELECT'&&hk259Opts_(el).indexOf(val)<0)return false;if(v(n))return v(n)===val;writeCtl(el,val);hk259Fire_(el);hk259Flash_(n);const r=hk259Row_(n),lb=r&&r.querySelector('.lbl');out.push(lb?lb.textContent.trim().replace(/＊$/,''):n);return true;};
+  if(o.kind==='箱貸し'&&!put(C.food,'なし'))rest.push('箱貸し');
+  if(o.kind==='飲食込み'){const el=getEl(C.food);const op=el&&hk259Opts_(el).find(x=>/^自[:：]未定$/.test(x));if(!(op&&put(C.food,op))&&!v(C.food))rest.push('飲食込み');}
+  if(o.plan&&o.kind!=='箱貸し'){const el=getEl(C.meal);if(el){const k=hk259Norm_(o.plan).replace(/プラン$/,''),hit=hk259Opts_(el).filter(x=>{const n=hk259Norm_(x).replace(/\d+品/,'');return k&&(n.indexOf(k)>-1||k.indexOf(n.replace(/プラン$/,''))>-1&&n.length>1);});if(hit.length===1)put(C.meal,hit[0]);}}
+  if(o.time&&!put(C.time,o.time)&&v(C.time)!==o.time)rest.push('利用時間 '+o.time);
+  if(o.layout){const el=getEl(C.layout);let ok=false;if(el){const hit=hk259Opts_(el).filter(x=>!/送付済/.test(x)).filter(x=>o.layout.indexOf(x)>-1||x.indexOf(o.layout.replace(/形式.*$/,''))>-1);if(hit.length===1)ok=put(C.layout,hit[0]);}if(!ok)rest.push('希望レイアウト：'+o.layout);}
+  try{hk259SyncAll_();}catch(e){}
+  return out;
+}
+// #261 前の版の欄（提案中プラン・提案プラン名・提案利用時間・希望レイアウト）を今の欄へ移す
+function hk259Migrate_(snap){
+  const ov=snap&&snap.vals;if(!ov||!HK259_OLD_.some(k=>String(ov[k]||'').trim()))return;
+  const g=k=>String(ov[k]||'').trim(),rest=[];
+  const el=getEl('提案プラン金額');if(el&&g('提案プラン名')){const cur=String(readCtl(el)||'').trim();if(cur.indexOf(g('提案プラン名'))<0)writeCtl(el,g('提案プラン名')+(cur?'：'+cur:''));}
+  hk259Real_({kind:g('提案中プラン'),time:g('提案利用時間'),layout:g('希望レイアウト')},rest);
+  if(rest.length){const sm=document.querySelector('#hearing [data-sectionmemo="'+HK259_CAT_+'"]');if(sm){const add=rest.filter(x=>String(sm.value).indexOf(x)<0);if(add.length)sm.value=(String(sm.value||'').trim()?String(sm.value).trim()+String.fromCharCode(10):'')+add.join(String.fromCharCode(10));}}
+}
+function hk259Flash_(item){const r=hk259Row_(item);if(!r)return;r.classList.remove('hk259-hit');void r.offsetWidth;r.classList.add('hk259-hit');setTimeout(()=>r.classList.remove('hk259-hit'),1600);}
+// ===== ボードに反映 =====
+function hk259Apply_(){
+  const C=HK259_CFG_,set=[],memo=[],keep=[];
+  const v=n=>{const el=getEl(n);return el?String(readCtl(el)||'').trim():'';};
+  const put=(n,val)=>{const el=getEl(n);if(!el||!val)return false;if(el.tagName==='SELECT'&&hk259Opts_(el).indexOf(val)<0)return false;if(v(n))return v(n)===val;writeCtl(el,val);hk259Fire_(el);set.push(n);hk259Flash_(n);return true;};
+  const note=(n,t)=>{if(!getEl(n))return false;if(hk259AddMemo_(n,t)){memo.push(n);hk259Flash_(n);}return true;};
+  const price=v('提案プラン金額'),saiho=v('最低保証（さいほ）');
+  // 1) 提示プラン・金額・最低保証 → 飲食有無の備考メモ（お食事プランの備考メモは本予約サマリーに「⇒」で出るため使わない）
+  const pr=[price?'提示：'+price:'',saiho?'最低保証：'+saiho:''].filter(Boolean).join('／');
+  if(pr)note(C.food,pr);
+  // 5) 見積り希望 → 見積送付の備考メモ
+  const q=v('見積り希望'),qd=v('見積り希望の内容').replace(/\s*\n\s*/g,'／');
+  if(q&&C.quote)note(C.quote,'見積り希望：'+q+(qd?'（'+qd+'）':''));
+  // 6) レイアウト提案希望：あり で レイアウト提案が空なら「送付前」（GPCM）。形式は【基本内容】のレイアウト提案で選ぶ
+  const l=v('レイアウト提案希望');
+  if(l==='あり'){const el=getEl(C.layout);if(el&&!v(C.layout)&&hk259Opts_(el).indexOf('送付前')>-1)put(C.layout,'送付前');}
+  else if(l==='なし')note(C.layout,'レイアウト提案希望：なし');
+  // 引継ぎにだけ残すもの
+  ['内見','内見案内メール','仮予約希望','確定の見込み','どこから','次回アポ'].forEach(n=>{if(v(n))keep.push(HK259_LABEL_[n]||n);});
+  try{if(typeof snapshot==='function')snapshot();}catch(e){}
+  try{hk259SyncAll_();}catch(e){}
+  const parts=[];
+  if(set.length)parts.push('入れた欄：'+set.join('、'));
+  if(memo.length)parts.push('欄が無いため備考メモに入れた項目：'+memo.join('、'));
+  if(!set.length&&!memo.length)parts.push('新しく入れる内容はありません（反映済みの内容は重ねて入れず、すでに入っている欄も上書きしません）');
+  if(keep.length)parts.push(keep.join('・')+'は引継ぎ欄に残しています');
+  hk259Msg_(parts.join('。')+'。',set.length||memo.length?'ok':'');
+}
+(function(){
+  const st=document.createElement('style');st.textContent=[
+    '#hearing .hk259 .hk259-sub{font-size:13px;font-weight:600;color:#1d1d1f;margin:16px 0 4px;padding-top:12px;border-top:1px solid #e8e8ed}',
+    '#hearing .hk259 .hk259-top .hk259-sub:first-child,#hearing .hk259 .body>.hk259-top+.hk259-sub{border-top:none;padding-top:0}',
+    '#hearing .hk259 .hk259-note{font-size:12px;color:#6e6e73;line-height:1.6;margin:4px 0 8px}',
+    '#hearing .hk259 .hk259-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}',
+    '#hearing .hk259 .hk259-btn{min-height:44px!important;padding:0 20px!important;border-radius:999px!important;border:1px solid #0066cc!important;background:#fff!important;color:#0066cc!important;font-size:14px!important;font-weight:500!important;cursor:pointer;box-shadow:none!important}',
+    '#hearing .hk259 .hk259-btn.pri{background:#0066cc!important;color:#fff!important}',
+    '#hearing .hk259 .hk259-btn:hover{background:#f5f9ff!important}#hearing .hk259 .hk259-btn.pri:hover{background:#0058b0!important}','#hearing .hk259 .hk259-btn[aria-expanded=true]{background:#f5f9ff!important}','#hearing .hk259 .hk259-ph{font-size:12px;font-weight:600;color:#1d1d1f;margin:10px 0 0}',
+    '#hearing .hk259 .hk259-btn:active{transform:scale(.98)}',
+    '#hearing .hk259 .hk259-btn:focus-visible,#hearing .hk259 .hk259-paste summary:focus-visible{outline:2px solid #0066cc;outline-offset:2px}',
+    '#hearing .hk259 .hk259-paste{margin:4px 0 8px}#hearing .hk259 .hk259-paste summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:#0066cc;font-size:14px}',
+    '#hearing .hk259 .hk259-lab{display:block;font-size:12px;color:#6e6e73;margin:4px 0}',
+    '#hearing .hk259 #hk259Text{width:100%;box-sizing:border-box;min-height:140px;font-size:14px;line-height:1.5;padding:8px 10px;border:1px solid #d2d2d7;border-radius:8px}',
+    '#hearing .hk259 .hk259-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px 16px;padding:8px 0}',
+    '#hearing .hk259 .hk259-cell{display:flex;flex-direction:column;gap:4px;min-width:0}#hearing .hk259 .hk259-cell label{font-size:12px;color:#6e6e73}',
+    '#hearing .hk259 .hk259-cell select,#hearing .hk259 .hk259-cell input{min-height:44px;font-size:14px;width:100%;box-sizing:border-box}',
+    '#hearing .hk259 .hk259-grp{margin:4px 0 8px;border:1px solid #e8e8ed;border-radius:12px;padding:0 12px 4px}','#hearing .hk259 .hk262-txt{display:block;margin-top:6px;min-height:40px;width:100%;max-width:420px;box-sizing:border-box}','#hearing .hk259 .hk262-txt[hidden]{display:none}','#hearing .hk259 #hk262Sel{min-height:40px}',
+    '#hearing .hk259 .hk259-grp>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:14px;font-weight:600;color:#1d1d1f}',
+    '#hearing .hk259 .hk259-grp>summary:focus-visible{outline:2px solid #0066cc;outline-offset:2px;border-radius:8px}',
+    '#hearing .hk259 .hk259-mrow[hidden]{display:none!important}#hearing .hk259 .hk259-mrow .lbl label{font:inherit;color:inherit}',
+    '#hearing .hk259 .hk259-msg{font-size:13px;line-height:1.6;color:#1d1d1f;min-height:1em}#hearing .hk259 .hk259-msg.err{color:#b3261e}',
+    '#hearing .hk259 .hk259-act{border-top:1px solid #e8e8ed;margin-top:12px;padding-top:4px}',
+    '#hearing .row.hk259-hit{background:#f0f6ff;transition:background-color 1.2s ease}',
+    '@media (max-width:640px){#hearing .hk259 .hk259-bar .hk259-btn{flex:1 1 100%}}',
+    '@media (prefers-reduced-motion:reduce){#hearing .row.hk259-hit{transition:none}#hearing .hk259 .hk259-btn:active{transform:none}}'
+  ].join('');document.head.appendChild(st);
+  try{const r9=restore;restore=function(snap){const x=r9.apply(this,arguments);try{hk259Migrate_(snap);}catch(e){console.warn('hk259',e);}try{hk259SyncAll_();hk259KentouSync_(true);}catch(e){}return x;};}catch(e){}
+  const r0=renderHearing;renderHearing=function(){try{hk259Schema_();}catch(e){console.warn('hk259',e);}const x=r0.apply(this,arguments);try{hk259Decorate_();}catch(e){console.warn('hk259',e);}return x;};
+})();
+// hk259:end
+// kk56:start
+// #56 現状確定請求金額（GPCMボードの①「現状確定請求金額」と同じ書き方）。ステータスが本予約のときだけ、ステータスの下に出す。
+// TSCMは会場マスタの単価が無いので、金額は手入力（①最低保証 ②スペース料金＝単価×(時間−無料時間) ③オプション料金）。チェックした行だけ合計。
+// 値は会場/日程ブロックの kk56 に保存（ヒアリングの項目名・snapshotには入れない）。予約フロー案内メールと、予約システムへ送る本予約に使う
+function kk56St_(){const b=activeBlock();if(!b.kk56||typeof b.kk56!=='object')b.kk56={on:{mg:true,sf:true,op:true},mg:'',rate:'',hours:'',freeH:'',op:'',opNote:''};if(!b.kk56.on)b.kk56.on={mg:true,sf:true,op:true};return b.kk56;}
+function kk56Num_(v){const n=Number(String(v==null?'':v).replace(/[,，円\s]/g,''));return isFinite(n)&&String(v).trim()!==''?n:null;}
+function kk56Hours_(){const m=/(\d{1,2})[:：](\d{2})\s*[～〜~\-－ー]\s*(\d{1,2})[:：](\d{2})/.exec(q('利用時間')||'');if(!m)return null;let s=+m[1]+(+m[2])/60,e=+m[3]+(+m[4])/60;if(e<=s)e+=24;return Math.round((e-s)*100)/100;}
+function kk56Eff_(){
+  const k=kk56St_(),mg=kk56Num_(k.mg),rate=kk56Num_(k.rate),hrs=kk56Num_(k.hours)!=null?kk56Num_(k.hours):kk56Hours_(),fr=kk56Num_(k.freeH)||0,op=kk56Num_(k.op);
+  const sfH=hrs!=null?Math.max(0,Math.round((hrs-fr)*100)/100):null,sf=(rate!=null&&sfH!=null)?Math.round(rate*sfH):null;
+  let total=0;if(k.on.mg&&mg!=null)total+=mg;if(k.on.sf&&sf!=null)total+=sf;if(k.on.op&&op!=null)total+=op;
+  return {k,mg,rate,hrs,fr,sfH,sf,op,total,any:(k.on.mg&&mg!=null)||(k.on.sf&&sf!=null)||(k.on.op&&op!=null)};
+}
+function kk56H_(n){return (Math.round(n*100)/100).toString();}
+function kk56Text_(){
+  if(q('ステータス')!=='本予約')return '';
+  const e=kk56Eff_();if(!e.any)return '';
+  const url=(typeof mitsumoriLinkUrl_==='function')?mitsumoriLinkUrl_():'';
+  const L=['現状確定請求金額: '+e.total.toLocaleString()+'円  （税込）','内訳：'];
+  if(e.k.on.mg&&e.mg!=null)L.push('　　①飲食プランの最低保証金額： '+e.mg.toLocaleString()+'円  （税込）');
+  if(e.k.on.sf&&e.sf!=null)L.push('　　②会場費：'+e.rate.toLocaleString()+'円×'+kk56H_(e.hrs)+'時間'+(e.fr>0?'―'+kk56H_(e.fr)+'時間無料':'')+'＝'+e.sf.toLocaleString()+'円（税込）');
+  if(e.k.on.op&&e.op!=null){L.push('　　③オプション料金：'+e.op.toLocaleString()+'円（税込）');String(e.k.opNote||'').split('\n').map(x=>x.trim()).filter(Boolean).forEach(x=>L.push('　　　・'+x.replace(/^[・\-]\s*/,'')));}
+  L.push('　　現状確定請求金額：【'+e.total.toLocaleString()+'円（税込）】※御見積書'+(url?('（'+url+'）参照'):' No.（〇〇〇〇格納URL）参照'));
+  return L.join('\n');
+}
+function kk56Html_(){
+  const e=kk56Eff_(),k=e.k,v=x=>esc(x==null?'':String(x)),ck=n=>k.on[n]?' checked':'';
+  const autoH=kk56Hours_();
+  return '<div class="kk56-h" id="kk56H">現状確定請求金額（本予約時。チェックした行だけ合計し、予約フロー案内メール・予約システムへ反映）</div>'
+    +'<div class="kk56-row"><label class="kk56-ck"><input type="checkbox" data-kk56on="mg"'+ck('mg')+'> ①飲食プランの最低保証金額</label><span class="kk56-in"><input type="text" inputmode="numeric" data-kk56="mg" value="'+v(k.mg)+'" placeholder="例 330000" aria-label="①飲食プランの最低保証金額（税込・円）"> 円（税込）</span></div>'
+    +'<div class="kk56-row"><label class="kk56-ck"><input type="checkbox" data-kk56on="sf"'+ck('sf')+'> ②会場費（スペース料金）</label><span class="kk56-in"><input type="text" inputmode="numeric" data-kk56="rate" value="'+v(k.rate)+'" placeholder="単価" aria-label="②会場費の1時間あたり単価（税込・円）"> 円 × <input type="text" inputmode="decimal" data-kk56="hours" value="'+v(k.hours)+'" placeholder="'+(autoH!=null?kk56H_(autoH):'時間')+'" aria-label="②会場費の時間（空欄なら利用時間から）" class="kk56-s"> 時間 − <input type="text" inputmode="decimal" data-kk56="freeH" value="'+v(k.freeH)+'" placeholder="0" aria-label="②無料時間（パックの3時間など）" class="kk56-s"> 時間無料 ＝ <b class="kk56-sf">'+(e.sf!=null?e.sf.toLocaleString():'—')+'</b> 円</span></div>'
+    +'<div class="kk56-row"><label class="kk56-ck"><input type="checkbox" data-kk56on="op"'+ck('op')+'> ③オプション料金</label><span class="kk56-in"><input type="text" inputmode="numeric" data-kk56="op" value="'+v(k.op)+'" placeholder="合計" aria-label="③オプション料金の合計（税込・円）"> 円（税込）</span></div>'
+    +'<textarea data-kk56="opNote" rows="2" placeholder="③の内訳（1行に1品目。例：プロジェクター 11,000円）" aria-label="③オプション料金の内訳">'+esc(k.opNote||'')+'</textarea>'
+    +'<div class="kk56-tot" role="status" aria-live="polite">現状確定請求金額（チェックした行の合計）：【<b class="kk56-total">'+e.total.toLocaleString()+'</b> 円（税込）】</div>'
+    +'<div class="kk56-note">時間を空欄にすると①の利用時間から数えます。金額は税込で入れてください。</div>';
+}
+function kk56Recalc_(box){const e=kk56Eff_();const t=box.querySelector('.kk56-total');if(t)t.textContent=e.total.toLocaleString();const s=box.querySelector('.kk56-sf');if(s)s.textContent=e.sf!=null?e.sf.toLocaleString():'—';}
+function kk56Mount_(){
+  const st=getEl('ステータス');if(!st)return;const fl=st.closest('.field');if(!fl)return;
+  let box=fl.querySelector('.kk56-box');
+  if(!box){box=document.createElement('div');box.className='kk56-box';box.setAttribute('role','group');box.setAttribute('aria-labelledby','kk56H');fl.appendChild(box);
+    st.addEventListener('change',()=>kk56Vis_());
+    box.addEventListener('input',ev=>{const n=ev.target.getAttribute('data-kk56');if(n==null)return;kk56St_()[n]=ev.target.value;kk56Recalc_(box);});
+    box.addEventListener('change',ev=>{const n=ev.target.getAttribute('data-kk56on');if(n==null)return;kk56St_().on[n]=ev.target.checked;kk56Recalc_(box);});}
+  kk56Vis_();
+}
+function kk56Vis_(){const st=getEl('ステータス');if(!st)return;const box=st.closest('.field').querySelector('.kk56-box');if(!box)return;const on=q('ステータス')==='本予約';box.style.display=on?'':'none';if(on)box.innerHTML=kk56Html_();}
+// 予約フロー案内メールの「■ 現状確定金額」：入れてあれば GPCM と同じ書き方に置き換える（未入力なら今までの○○のまま）
+(function(){
+  const PH='　　　①飲食プランの最低保証金額： ○○○○円  （税込）\n　　　　※スペース料金・オプションは別\n　　　②スペース料金：○○○○円 ×○○時間⁻3時間無料=○○○○円  （税込）\n　　現状確定請求金額（①＋②）：【○○○○円（税込）】\n';
+  const t0=tmplYoyakuFlow_;tmplYoyakuFlow_=function(){const s=t0.apply(this,arguments);try{const kt=kk56Text_();if(kt&&s.indexOf(PH)>-1)return s.replace(PH,kt+'\n');}catch(e){}return s;};
+  const st=document.createElement('style');st.textContent=[
+    '.kk56-box{margin-top:10px;padding:14px 16px;border:1px solid #d2d2d7;border-radius:12px;background:#fff;color:#1d1d1f;font-size:13px;line-height:1.6}',
+    '.kk56-h{font-weight:600;font-size:13px;margin:0 0 8px}',
+    '.kk56-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:6px 0;border-top:1px solid #f0f0f2}',
+    '.kk56-ck{display:inline-flex;align-items:center;gap:8px;min-height:44px;min-width:210px;cursor:pointer}.kk56-ck input{width:18px;height:18px}',
+    '.kk56-in{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px}.kk56-in input{width:130px!important;min-width:0!important;flex:0 0 auto!important;min-height:44px;box-sizing:border-box}.kk56-in input.kk56-s{width:72px!important}',
+    '.kk56-box textarea{width:100%;box-sizing:border-box;margin-top:6px;font-size:13px}',
+    '.kk56-tot{margin-top:8px;font-weight:600;font-size:14px}.kk56-note{font-size:12px;color:#6e6e73;margin-top:4px}',
+    '.kk56-box input:focus-visible,.kk56-box textarea:focus-visible{outline:2px solid #0066cc;outline-offset:2px}'
+  ].join('');document.head.appendChild(st);
+  const r0=renderHearing;renderHearing=function(){const x=r0.apply(this,arguments);try{kk56Mount_();}catch(e){console.warn('kk56',e);}return x;};
+})();
+// kk56:end
+// rl53:start
+// #53 本予約を作成（予約システム連携）：グレイドパーク秋葉原・池袋。GPCM の rlBox と同じ流れ（①確認→②送る）。お客様へは何も送らない
+let RL53_T_=null,RL53_OK_=false;
+// #56 秋葉原・池袋のときだけ「④ 本予約フォーム」タブを出す（GPCMボードの②本予約フォームと同じ位置づけ）。ほかの会場では隠し、開いていたら①へ戻す
+function rl53TabVis_(){
+  const tb=document.getElementById('tabRl53');if(!tb)return;
+  const on=!!rl53Venue_();tb.style.display=on?'':'none';tb.hidden=!on;
+  if(!on&&tb.classList.contains('active')){const h=document.querySelector('.tabs button[data-tab="hearing"]');if(h)h.click();}
+  if(on)try{rl53Fill_();}catch(e){}
+}
+['input','change'].forEach(function(t){document.addEventListener(t,function(e){const id=e.target&&e.target.id;if(id==='venueNameInput'||id==='favoriteVenueSelect')setTimeout(rl53TabVis_,0);},true);});
+document.addEventListener('click',function(e){const b=e.target&&e.target.closest&&e.target.closest('.tabs button[data-tab="rl53tab"]');if(b)setTimeout(function(){try{rl53Mount_();rl53Fill_();}catch(x){}},0);},true);
+function rl53Venue_(){const n=String((activeBlock()||{}).venueName||'');return /秋葉原/.test(n)?'秋葉原':(/池袋/.test(n)?'池袋':'');}
+function rl53Html_(){
+  return '<section id="rl53Box" aria-labelledby="rl53H"><h2 id="rl53H" class="rl53-h">本予約フォーム（グレイドパーク秋葉原・池袋の予約システムへ送る）</h2>'
+    +'<p class="rl53-note">開いている会場・日程の本予約サマリーを、会場の予約システムへ送って本予約を作ります。ここからお客様にメールは送りません（お客様への送付は予約システムの管理画面から）。送れるのはグレイドパーク秋葉原・池袋です。同じ案件を送り直すと、作った予約を最新の内容に更新します。</p>'
+    +'<div class="rl53-bar"><label for="rl53Venue" class="rl53-lab">送り先</label><select id="rl53Venue"><option value="">送り先の会場を選択</option></select>'
+    +'<button type="button" class="rl53-btn" id="rl53Btn">① 送る内容を確認（まだ送りません）</button></div>'
+    +'<div id="rl53Msg" role="status" aria-live="polite" class="rl53-msg"></div>'
+    +'<textarea id="rl53Out" readonly rows="10" aria-label="送る内容" placeholder="「① 送る内容を確認」を押すと、送る中身がここに出ます（まだ送りません）"></textarea>'
+    +'<div id="rl53Links" class="rl53-links" hidden></div></section>';
+}
+function rl53Msg_(t,k){const m=document.getElementById('rl53Msg');if(m){m.textContent=t||'';m.className='rl53-msg'+(k?' '+k:'');}}
+function rl53Reset_(){RL53_OK_=false;const b=document.getElementById('rl53Btn');if(b){b.textContent='① 送る内容を確認（まだ送りません）';b.classList.remove('pri');}}
+function rl53Fill_(){
+  const sel=document.getElementById('rl53Venue');if(!sel||!RL53_T_)return;
+  const want=sel.value||rl53Venue_();   // 選んであればそのまま。未選択なら開いている会場名から
+  sel.innerHTML='<option value="">送り先の会場を選択</option>'+RL53_T_.map(t=>'<option value="'+esc(t.venue)+'"'+(t.ready?'':' disabled')+(t.venue===want&&t.ready?' selected':'')+'>グレイドパーク'+esc(t.venue)+(t.ready?'':'（接続先が未設定）')+'</option>').join('');
+}
+function rl53Mount_(){
+  const pane=document.getElementById('rl53tab');if(!pane||document.getElementById('rl53Box'))return;
+  pane.insertAdjacentHTML('beforeend',rl53Html_());
+  document.getElementById('rl53Btn').onclick=rl53Create_;
+  document.getElementById('rl53Venue').onchange=()=>{rl53Reset_();rl53Msg_('');};
+  if(RL53_T_){rl53Fill_();return;}
+  if(typeof google!=='undefined'&&google.script&&google.script.run){
+    google.script.run.withSuccessHandler(function(r){RL53_T_=Array.isArray(r)?r:[];rl53Fill_();})
+      .withFailureHandler(function(e){rl53Msg_('送り先の一覧を読み込めませんでした：'+(e&&e.message||e),'err');}).apiRl53Targets();
+  }
+}
+function rl53Summary_(){
+  try{snapshot();}catch(e){}
+  const L=[];
+  L.push('ボードURL：'+WEBAPP_BASE_URL+'?case='+encodeURIComponent(currentCaseId));
+  L.push('ボード会場ブロック：'+activeBlock().id);
+  const rep=q('営業担当');if(rep)L.push('営業担当：'+rep);
+  let out=L.join('\n')+'\n'+buildOutput(true);
+  try{const kt=(typeof kk56Text_==='function')?kk56Text_():'';if(kt)out+='\n\n【現状確定金額】\n'+kt;}catch(e){}   // #56 GPCM #77 と同じく本予約のときだけ
+  return out;
+}
+function rl53Links_(r){
+  const box=document.getElementById('rl53Links');if(!box)return;
+  while(box.firstChild)box.removeChild(box.firstChild);
+  if(!r||(!r.adminUrl&&!r.sheetUrl)){box.hidden=true;return;}
+  [['管理画面',r.adminUrl],['予約スプレッドシート',r.sheetUrl]].forEach(([lab,u])=>{
+    if(!u)return;const d=document.createElement('div'),s=document.createElement('span'),a=document.createElement('a');
+    s.textContent=lab+'：';a.href=u;a.target='_blank';a.rel='noopener';a.textContent=lab+'を開く';d.appendChild(s);d.appendChild(a);box.appendChild(d);});
+  const n=document.createElement('div');n.className='rl53-note';n.textContent='お客様への送付は管理画面から行ってください。ここでは何も送っていません。';box.appendChild(n);
+  box.hidden=false;
+}
+function rl53Create_(){
+  const sel=document.getElementById('rl53Venue'),btn=document.getElementById('rl53Btn'),out=document.getElementById('rl53Out');
+  if(sel&&!sel.value)rl53Fill_();
+  const v=sel?sel.value:'';
+  if(!v){rl53Msg_('送り先の会場を選んでください。','err');if(sel)sel.focus();return;}
+  if(!currentCaseId){rl53Msg_('先に上の「保存」で案件を保存してください（予約システムの予約とボードの案件をつなぐため）。','err');return;}
+  const bv=rl53Venue_();
+  if(bv!==v){rl53Msg_('いま開いている会場（'+(activeBlock().venueName||'会場未入力')+'）と送り先（グレイドパーク'+v+'）が違います。会場名を確かめてください。','err');return;}
+  if(!q('利用日')){rl53Msg_('利用日が入っていません。','err');return;}
+  const summary=rl53Summary_();
+  if(!RL53_OK_){
+    out.value=['■ 送り先：グレイドパーク'+v,'','■ 本予約サマリー',summary,'','この内容で予約システムへ送ります。よければ「② この内容で予約システムへ送る」を押してください。','※ここからお客様にメールは送りません。'].join('\n');
+    btn.textContent='② この内容で予約システムへ送る';btn.classList.add('pri');RL53_OK_=true;
+    rl53Msg_('送る内容を下に出しました。まだ送っていません。');return;
+  }
+  btn.disabled=true;btn.setAttribute('aria-busy','true');rl53Msg_('予約システムへ送っています…');rl53Links_(null);
+  google.script.run.withSuccessHandler(function(r){
+    btn.disabled=false;btn.removeAttribute('aria-busy');rl53Reset_();
+    if(!r||!r.ok){rl53Msg_('作成できませんでした：'+((r&&r.error)||'原因不明'),'err');return;}
+    out.value=[(r.updated?'同じ案件の予約を最新の内容に更新しました':'本予約を作りました'),'　会場：'+r.venueName,'　予約ID：'+r.id,'',r.next].join('\n');
+    rl53Msg_(r.updated?'予約を更新しました（予約ID '+r.id+'）。':'本予約を作りました（予約ID '+r.id+'）。','ok');rl53Links_(r);
+  }).withFailureHandler(function(e){btn.disabled=false;btn.removeAttribute('aria-busy');rl53Msg_('作成できませんでした：'+(e&&e.message||e),'err');})
+    .apiRl53Create(JSON.stringify({venueName:v,summary:summary}));
+}
+(function(){
+  const st=document.createElement('style');st.textContent=[
+    '#rl53Box{max-width:880px;margin:0 auto;padding:20px 22px;border:1px solid #e8e8ed;border-radius:14px;background:#fff}#rl53Box .rl53-h{font-size:19px!important;font-weight:600!important;color:#1d1d1f!important;margin:0 0 6px!important;padding:0!important;background:none!important;border:0!important;letter-spacing:0}',
+    '#rl53Box .rl53-note{font-size:12px;color:#6e6e73;line-height:1.6;margin:6px 0}',
+    '#rl53Box .rl53-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}',
+    '#rl53Box .rl53-lab{font-size:13px;color:#1d1d1f}',
+    '#rl53Box select{min-height:44px;font-size:14px;min-width:200px}',
+    '#rl53Box .rl53-btn{min-height:44px!important;padding:0 20px!important;border-radius:999px!important;border:1px solid #0066cc!important;background:#fff!important;color:#0066cc!important;font-size:14px!important;cursor:pointer;box-shadow:none!important}',
+    '#rl53Box .rl53-btn.pri{background:#0066cc!important;color:#fff!important}',
+    '#rl53Box .rl53-btn:disabled{opacity:.5;cursor:progress}',
+    '#rl53Box .rl53-btn:focus-visible,#rl53Box select:focus-visible{outline:2px solid #0066cc;outline-offset:2px}',
+    '#rl53Box textarea{width:100%;box-sizing:border-box;min-height:160px;font-size:13px;line-height:1.5}',
+    '#rl53Box .rl53-msg{font-size:13px;line-height:1.6;color:#1d1d1f;min-height:1em;margin:4px 0}#rl53Box .rl53-msg.err{color:#b3261e}',
+    '#rl53Box .rl53-links{margin-top:8px;padding:10px 12px;border:1px solid #e8e8ed;border-radius:8px;font-size:13px;line-height:1.9}#rl53Box .rl53-links a{color:#0066cc}',
+    '@media (max-width:640px){#rl53Box .rl53-bar>*{flex:1 1 100%}}'
+  ].join('');document.head.appendChild(st);
+  const r0=renderHearing;renderHearing=function(){const x=r0.apply(this,arguments);try{rl53Mount_();rl53TabVis_();}catch(e){console.warn('rl53',e);}return x;};
+})();
+// rl53:end
 </script>

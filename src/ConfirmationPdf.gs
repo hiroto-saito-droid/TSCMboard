@@ -22,8 +22,7 @@ function generateConfirmationPdf(payload) {
   var file = saveConfPdf_(pdf);
   return {
     status: 'ok', variant: variant,
-    fileId: file.getId(), fileName: file.getName(),
-    fileUrl: file.getUrl(), url: file.getUrl()
+    fileName: file.getName(), mime: 'application/pdf', b64: Utilities.base64Encode(pdf.getBytes())   // #49 Drive のURL・ファイルIDは返さない（GPCM #129）
   };
 }
 
@@ -44,8 +43,7 @@ function generateLayoutPdf(payload) {
   var file = saveConfPdf_(pdf);
   return {
     status: 'ok',
-    fileId: file.getId(), fileName: file.getName(),
-    fileUrl: file.getUrl(), url: file.getUrl()
+    fileName: file.getName(), mime: 'application/pdf', b64: Utilities.base64Encode(pdf.getBytes())   // #49
   };
 }
 
@@ -102,7 +100,8 @@ function saveConfPdf_(pdf) {
   // 生成スクリプトはUSER_DEPLOYING(=デプロイ者本人)として実行されるため、
   // 何もしないと他の担当者は生成したPDFを開けない。ファイル単位で
   // 社内(adval.jpドメイン)閲覧権限のみ付与する(フォルダ全体は公開しない)。
-  try { file.setSharing(DriveApp.Access.DOMAIN, DriveApp.Permission.VIEW); } catch (e) {}
+  // #49 控えは社内でリンクを知っている人だけ（ドメイン内の検索にも出さない。GPCM #131 と同じ）。画面へはPDFの中身を返す
+  try { file.setSharing(DriveApp.Access.DOMAIN_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) {}
   return file;
 }
 

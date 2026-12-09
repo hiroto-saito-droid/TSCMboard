@@ -223,11 +223,13 @@ var APU = (function () {
 <button data-tab="hearing" class="active">① ヒアリングシート</button>
 <button data-tab="layout">② レイアウト</button>
 <button data-tab="confirmation">③ 利用確認書</button>
+<button data-tab="rl53tab" id="tabRl53" style="display:none" hidden title="会場がグレイドパーク秋葉原・池袋のときだけ出ます">④ 本予約フォーム</button>
 </div></div>
 <div class="wrap">
 <div id="hearing" class="pane active"></div>
 <div id="layout" class="pane"></div>
 <div id="confirmation" class="pane"></div>
+<div id="rl53tab" class="pane"></div>
 <div class="footer">会場自由入力・標準オプション共通マスタ駆動（ヒアリング項目・標準オプション・共有事項テンプレはスプレッドシートから読込）。データは案件履歴に保存。</div>
 </div>
 <div id="imgFullOverlay" onclick="hideImgFull_()"><img src="" alt="レイアウト図の全画面表示"></div>
@@ -306,6 +308,7 @@ window.INITIAL_CASE_ID='<?!= initialCaseId ?>';
 :root{--ap-ink:#1d1d1f;--ap-ink2:#424245;--ap-mute:#6e6e73;--ap-line:#d2d2d7;--ap-hair:#e8e8ed;--ap-bg:#f5f5f7;--ap-blue:#0066cc;--ap-blue-hover:#0071e3;--ap-blue-tint:#f0f6fd;--ap-red:#d70015}
 body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",Meiryo,sans-serif!important;background:var(--ap-bg)!important;color:var(--ap-ink)!important;-webkit-font-smoothing:antialiased;letter-spacing:.01em}
 .top{background:#fff!important;border-bottom:1px solid var(--ap-hair)!important;padding:12px 24px!important}
+@media (min-width:1001px){.top{position:sticky!important;top:0!important;z-index:30!important}}
 .top .h1{font-size:17px!important;font-weight:600!important;color:var(--ap-ink)!important;gap:12px!important}
 .top .sub{color:var(--ap-mute)!important;font-size:12px!important}
 .sk-logo{width:92px;height:auto;color:#3a3a3c;display:block;flex-shrink:0;margin-right:4px}
@@ -482,6 +485,7 @@ body.skp-dense .cat .body{padding:2px 14px 10px!important}
 #skp-btn{position:absolute;right:24px;bottom:12px;border:1px solid var(--ap-line);background:#fff;border-radius:980px;padding:0 16px;min-height:36px;font-size:13px;cursor:pointer;color:var(--ap-ink);font-family:inherit}
 #skp-btn:hover{border-color:#86868b}
 @media (max-width:760px){#skp-btn{display:none}}
+@media (min-width:761px) and (max-width:1000px){#sk-mbar{display:flex;position:fixed;top:0;left:0;right:0;height:52px;z-index:40;background:rgba(255,255,255,.97);border-bottom:1px solid var(--ap-hair);align-items:center;gap:10px;padding:0 12px;transform:translateY(-102%);transition:transform .2s ease-out}body.sk-mbar-on #sk-mbar{transform:none}#sk-mbar .sk-logo{width:56px}#sk-mbar .sk-mt{flex:1;min-width:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sk-mbar .sk-msave{border:1px solid var(--ap-blue);background:var(--ap-blue);color:#fff;border-radius:980px;padding:0 16px;min-height:36px;font-size:13px;cursor:pointer}#sk-mbar .sk-msave[disabled]{opacity:.5}#sk-drawer .sk-tabs{display:block}.sk-logo-btn .sk-chev{display:inline-block;width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid var(--ap-mute)}#sk-mbar .sk-logo-btn{min-height:44px;min-width:44px}}
 #skp-dbtn{display:block;width:calc(100% - 24px);margin:12px;border:1px solid var(--ap-line);background:#fff;border-radius:980px;min-height:44px;font-size:14px;cursor:pointer;color:var(--ap-ink)}
 #skp-panel{position:fixed;top:0;right:0;bottom:0;width:340px;max-width:90vw;background:#fff;border-left:1px solid var(--ap-hair);z-index:900;transform:translateX(102%);transition:transform .28s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column}
 body.skp-open #skp-panel{transform:none}
@@ -648,7 +652,7 @@ body.skp-open #skp-shade{opacity:1;pointer-events:auto}
     else if (st.parentNode) st.parentNode.removeChild(st);
   }
   var vIdx = 0;
-  function topH(){ if (window.innerWidth <= 760) return 52; var t = document.querySelector('.top'); return t ? Math.round(t.getBoundingClientRect().height) : 0; }
+  function topH(){ if (window.innerWidth <= 1000) return 52; var t = document.querySelector('.top'); return t ? Math.round(t.getBoundingClientRect().height) : 0; }
   // #209 セクションを選んだときだけ、そのセクションを横から出す（入力で中身が描き直されるたびには動かさない）
   function skAnim(el){ try { if (!el || !el.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return; el.animate([{ opacity: 0, transform: 'translateX(12px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: 'ease-out' }); } catch (e) {} }
   function go(i){
@@ -714,7 +718,7 @@ body.skp-open #skp-shade{opacity:1;pointer-events:auto}
     m.querySelector('.sk-msave').addEventListener('click', function(){ var s = document.getElementById('saveCaseBtn'); if (s) s.click(); });
     document.body.appendChild(m);
     var tick = false;
-    window.addEventListener('scroll', function(){ if (tick) return; tick = true; requestAnimationFrame(function(){ tick = false; var t = document.querySelector('.top'), lim = t ? t.offsetTop + t.offsetHeight : 200; document.body.classList.toggle('sk-mbar-on', window.innerWidth <= 760 && window.pageYOffset > lim); }); }, { passive: true });
+    window.addEventListener('scroll', function(){ if (tick) return; tick = true; requestAnimationFrame(function(){ tick = false; var t = document.querySelector('.top'), lim = t ? t.offsetTop + t.offsetHeight : 200; document.body.classList.toggle('sk-mbar-on', window.innerWidth <= 1000 && window.pageYOffset > lim); }); }, { passive: true });
   }
   function shell(){
     if (document.getElementById('sk-drawer')) return;
@@ -1086,10 +1090,10 @@ body.skp-open #skp-shade{opacity:1;pointer-events:auto}
 <!-- skin200:end -->
 <!-- g249:start  操作ガイド（動画・PDF）。ドライブの共有リンクは使わず、サーバーが中身を渡す（お客様フォーム #241 と同じ仕組み） -->
 <style>
-#gd249{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;border:1px solid #0066cc;border-radius:999px;background:#fff;color:#0066cc;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;line-height:1}
-#gd249:hover{background:#f0f6fd}
+#gd249{display:inline-flex!important;align-items:center;justify-content:center;gap:6px;min-height:36px!important;height:36px!important;padding:0 16px!important;margin:0!important;border:1px solid #0066cc!important;border-radius:980px!important;background:#fff!important;color:#0066cc!important;font-size:13px!important;font-weight:500!important;cursor:pointer;font-family:inherit;line-height:1!important;box-shadow:none!important;white-space:nowrap}
+#gd249:hover{background:#f0f6fd!important}
 #gd249:focus-visible,#dg249 button:focus-visible{outline:2px solid #0066cc;outline-offset:2px}
-#gd249w{position:absolute;right:128px;bottom:6px}@media (max-width:760px){#gd249w{position:static;margin:8px 12px 0}}
+#gd249w{position:absolute;right:118px;bottom:12px;line-height:0}@media (min-width:761px){html body .top .tabs,html body.sk-split.sk-has .top .tabs{margin-right:236px!important}}@media (max-width:760px){#gd249w{position:static;margin:8px 12px 0;line-height:normal}#gd249{height:44px!important;min-height:44px!important}}
 #dg249{width:min(820px,calc(100% - 24px));max-height:calc(100% - 24px);padding:0;border-radius:18px;color:#1d1d1f;background:#fff;border:1px solid #d2d2d7}
 #dg249::backdrop{background:rgba(0,0,0,.45)}
 #dg249 .hd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid #e5e5ea}
