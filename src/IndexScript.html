@@ -2120,6 +2120,66 @@ function hk259Memo_(item){const el=getEl(item);if(!el)return null;const fl=el.cl
 function hk259AddMemo_(item,text){const mm=hk259Memo_(item);if(!mm||!text)return false;const cur=String(mm.value||'').trim();if(cur.indexOf(text)>-1)return false;mm.value=cur?cur+'／'+text:text;hk259Fire_(mm);return true;}
 function hk259Opts_(el){return el&&el.tagName==='SELECT'?[...el.options].map(o=>o.value).filter(Boolean):[];}
 function hk259Norm_(s){return String(s||'').normalize('NFKC').replace(/[\s（）()・\-ー]/g,'').toLowerCase();}
+// ===== #264（TSCM #58）用途の下に「＋年間行事を登録」。押したときだけ年間行事の欄を開き、入力後は閉じられる =====
+//   ・欄は①基本内容（TSCMは基本情報）の用途の直後に足す本物のヒアリング項目（保存キー「年間行事：〜」）。引継ぎには写しが出て、入れるとそのままボードに入る
+//   ・選択肢はSalesforce「顧客年間行事」と同じ
+const AE264_P_='年間行事：';
+const AE264_F_=[
+  {k:'行事名',type:'text',ph:'例：〇〇株式会社 新年会',req:true},
+  {k:'取引先担当者',type:'text',ph:'取引先の担当者名'},
+  {k:'担当営業',type:'select',sales:true},
+  {k:'利用用途',type:'select',options:['会議','セミナー','勉強会','研修','テレワーク','面接・試験','教室・ワークショップ','スチール撮影','ムービー撮影','収録・録音・ボイトレ','パーティー','懇親会','結婚式二次会','婚活パーティー','イベント','物販/チェキ会','オフ会/交流会','ボードゲーム','上映会・映画鑑賞','控室','展示会','ヨガ・ピラティス','楽器演奏・練習','その他','不明']},
+  {k:'想定人数',type:'text',ph:'例：80'},
+  {k:'開催頻度',type:'select',options:['毎月','2か月ごと','四半期','半年','年1回','年2回','不定期','単発','未確認']},
+  {k:'次回開催予定日',type:'date'},
+  {k:'次回開催予定年',type:'text',ph:'例：2027'},
+  {k:'開催月',type:'select',options:['1','2','3','4','5','6','7','8','9','10','11','12']},
+  {k:'開催時期',type:'select',options:['上旬','中旬','下旬','月内未定','未確認']}];
+let AE264_OPEN_=false;
+function ae264Schema_(){
+  const C=HK259_CFG_;if(!Array.isArray(HEARING))return;
+  if(HEARING.some(s=>s.items.some(it=>it.item===AE264_P_+'行事名')))return;
+  const base=HEARING.find(s=>s.cat===C.baseCat);if(!base)return;
+  let i=base.items.findIndex(it=>it.item==='用途');if(i<0)i=base.items.length-1;
+  let sales=[];HEARING.forEach(s=>s.items.forEach(it=>{if(it.item==='営業担当'&&Array.isArray(it.options))sales=it.options.filter(o=>o!=='その他');}));
+  const add=AE264_F_.map(f=>({item:AE264_P_+f.k,type:f.type,options:f.sales?sales.slice():(f.options?f.options.slice():null),value:'',memo:'',ae264:f}));
+  base.items.splice(i+1,0,...add);
+}
+function ae264Rows_(){return AE264_F_.map(f=>{const el=getEl(AE264_P_+f.k);return el?el.closest('.row'):null;}).filter(Boolean);}
+function ae264Has_(){return AE264_F_.some(f=>{const el=getEl(AE264_P_+f.k);return el&&String(readCtl(el)||'').trim();});}
+function ae264Name_(){const el=getEl(AE264_P_+'行事名');return el?String(readCtl(el)||'').trim():'';}
+function ae264BtnText_(){if(AE264_OPEN_)return '年間行事を閉じる';const n=ae264Name_();return ae264Has_()?'年間行事を開く（登録中：'+(n||'行事名が未入力')+'）':'＋年間行事を登録';}
+function ae264Paint_(){
+  ae264Rows_().forEach(r=>r.classList.toggle('ae264-off',!AE264_OPEN_));
+  document.querySelectorAll('#hearing .ae264-btn').forEach(b=>{b.textContent=ae264BtnText_();b.setAttribute('aria-expanded',AE264_OPEN_?'true':'false');b.classList.toggle('on',AE264_OPEN_);});
+  document.querySelectorAll('#hearing .ae264-warn').forEach(w=>{const bad=ae264Has_()&&!ae264Name_();w.hidden=!bad;});
+  try{hk259Vis_();}catch(e){}
+}
+function ae264Bar_(){
+  const d=document.createElement('div');d.className='ae264-bar';
+  d.innerHTML='<button type="button" class="ae264-btn" aria-expanded="false"></button><span class="ae264-warn" role="status" hidden>年間行事の「行事名」を入れてください</span>';
+  d.querySelector('button').onclick=()=>{AE264_OPEN_=!AE264_OPEN_;ae264Paint_();if(AE264_OPEN_){try{hk259SyncAll_();}catch(e){}}};
+  return d;
+}
+// 本物の欄：表示名・入力例・ボタン（hk259Decorate_ より前に呼ぶ。写しは表示名をそのまま使う）
+function ae264Decorate_(){
+  AE264_OPEN_=false;
+  AE264_F_.forEach(f=>{const el=getEl(AE264_P_+f.k);if(!el)return;const r=el.closest('.row');if(!r)return;r.classList.add('ae264-row');
+    const l=r.querySelector('.lbl');if(l){l.textContent='';if(f.req){const m=document.createElement('span');m.className='ae264-req';m.textContent='＊';m.setAttribute('aria-hidden','true');l.appendChild(m);}l.appendChild(document.createTextNode('年間行事：'+f.k));}
+    if(f.ph&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA'))el.placeholder=f.ph;
+    const mm=r.querySelector('.field > .memo:not([data-sectionmemo])');if(mm)mm.hidden=true;});
+  const u=getEl('用途'),ur=u&&u.closest('.row'),fl=ur&&ur.querySelector('.field');
+  // 並び順を項目順で組み直すボード（TSCM）でも、用途の直後に置く
+  if(ur){let at=ur;ae264Rows_().forEach(r=>{if(r.parentNode===ur.parentNode&&at.nextSibling!==r)ur.parentNode.insertBefore(r,at.nextSibling);at=r;});}
+  if(fl&&!fl.querySelector('.ae264-bar'))fl.appendChild(ae264Bar_());
+}
+// 引継ぎの写し：用途の写しの下にもボタン
+function ae264Mirror_(){
+  const m=document.querySelector('#hearing .hk259-mirror [data-hk259row="用途"]');
+  if(m){const fl=m.querySelector('.field');if(fl&&!fl.querySelector('.ae264-bar'))fl.appendChild(ae264Bar_());}
+  ae264Paint_();
+}
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.closest&&t.closest('#hearing')&&(t.closest('.ae264-row')||t.closest('[data-hk259row^="'+AE264_P_+'"]')))setTimeout(()=>{document.querySelectorAll('#hearing .ae264-btn').forEach(b=>{if(!AE264_OPEN_)b.textContent=ae264BtnText_();});document.querySelectorAll('#hearing .ae264-warn').forEach(w=>{w.hidden=!(ae264Has_()&&!ae264Name_());});},0);});
 // ===== 画面：見出し・ボタン・連動欄 =====
 function hk259Decorate_(){
   const sec=hk259Sec_();if(!sec||sec._hk259)return;sec._hk259=true;sec.classList.add('hk259');
@@ -2371,6 +2431,9 @@ function hk259Apply_(){
     '#hearing .hk259 .hk259-sub{font-size:13px;font-weight:600;color:#1d1d1f;margin:16px 0 4px;padding-top:12px;border-top:1px solid #e8e8ed}',
     '#hearing .hk259 .hk259-top .hk259-sub:first-child,#hearing .hk259 .body>.hk259-top+.hk259-sub{border-top:none;padding-top:0}',
     '#hearing .hk259 .hk259-note{font-size:12px;color:#6e6e73;line-height:1.6;margin:4px 0 8px}',
+    '#hearing .row.ae264-off{display:none!important}#hearing .ae264-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}',
+    '#hearing .ae264-btn{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid #0066cc;background:#fff;color:#0066cc;font-size:14px;font-weight:600;cursor:pointer}#hearing .ae264-btn.on{background:#0066cc;color:#fff}#hearing .ae264-btn:focus-visible{outline:2px solid #0066cc;outline-offset:2px}',
+    '#hearing .ae264-warn{font-size:13px;color:#b3261e}#hearing .ae264-req{color:#b3261e;margin-right:2px}#hearing .row.ae264-row{background:#f5f5f7}',
     '#hearing .hk259-lsub{display:inline-block;margin-top:2px;font-size:12px;font-weight:400;color:#6e6e73}',
     '#hearing textarea.hk259-handover{min-height:150px;line-height:1.6;background:#fff!important;border:1px solid #d2d2d7!important;color:#1d1d1f}',
     '#hearing textarea.hk259-handover:focus{outline:2px solid #0066cc;outline-offset:1px}',
@@ -2396,10 +2459,11 @@ function hk259Apply_(){
     '@media (max-width:640px){#hearing .hk259 .hk259-bar .hk259-btn{flex:1 1 100%}}',
     '@media (prefers-reduced-motion:reduce){#hearing .row.hk259-hit{transition:none}#hearing .hk259 .hk259-btn:active{transform:none}}'
   ].join('');document.head.appendChild(st);
-  try{const r9=restore;restore=function(snap){const x=r9.apply(this,arguments);try{hk259Migrate_(snap);}catch(e){console.warn('hk259',e);}try{hk259SyncAll_();hk259KentouSync_(true);}catch(e){}return x;};}catch(e){}
-  const r0=renderHearing;renderHearing=function(){try{hk259Schema_();}catch(e){console.warn('hk259',e);}const x=r0.apply(this,arguments);try{hk259Decorate_();}catch(e){console.warn('hk259',e);}return x;};
+  try{const r9=restore;restore=function(snap){const x=r9.apply(this,arguments);try{hk259Migrate_(snap);}catch(e){console.warn('hk259',e);}try{hk259SyncAll_();hk259KentouSync_(true);}catch(e){}try{ae264Paint_();}catch(e){}return x;};}catch(e){}
+  const r0=renderHearing;renderHearing=function(){try{hk259Schema_();}catch(e){console.warn('hk259',e);}try{ae264Schema_();}catch(e){console.warn('ae264',e);}const x=r0.apply(this,arguments);try{ae264Decorate_();}catch(e){console.warn('ae264',e);}try{hk259Decorate_();}catch(e){console.warn('hk259',e);}try{ae264Mirror_();}catch(e){console.warn('ae264',e);}return x;};
 })();
 // hk259:end
+
 
 // kk56:start
 // #56 現状確定請求金額（GPCMボードの①「現状確定請求金額」と同じ書き方）。ステータスが本予約のときだけ、ステータスの下に出す。
