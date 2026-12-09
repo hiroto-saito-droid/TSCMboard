@@ -66,3 +66,18 @@ function jp231WdText_(s, half) {
   var t = jp231Ymd_(s); if (!t) return '';
   var w = jp231Wd_(t.y, t.m, t.d); return half ? '(' + w + ')' : '（' + w + '）';
 }
+
+// #268 ファイル名に付ける利用日（曜日）と利用時間。例：2027-01-22(金) 18：00～21：00。読めない日付は空
+function fn268_(date, time) {
+  var t = jp231Ymd_(date); if (!t) return '';
+  var s = t.y + '-' + ('0' + t.m).slice(-2) + '-' + ('0' + t.d).slice(-2) + '(' + jp231Wd_(t.y, t.m, t.d) + ')';
+  var m = String(time == null ? '' : time).match(/(\d{1,2}):(\d{2})\s*[～〜~\-－]\s*(\d{1,2}):(\d{2})/);
+  if (m) s += ' ' + m[1] + '：' + m[2] + '～' + m[3] + '：' + m[4];
+  return s;
+}
+// ファイル名の「_日時」部分。日付として読めない値（定期利用など）はそのまま、空なら付けない
+function fn268Part_(date, time) {
+  var s = fn268_(date, time);
+  if (!s && date) s = String(date).replace(/[\\\/:*?"<>|\r\n\t]/g, '').trim();
+  return s ? '_' + s : '';
+}
