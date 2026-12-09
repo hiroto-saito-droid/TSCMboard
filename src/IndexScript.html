@@ -854,6 +854,7 @@ function jp231WdText_(s, half) {
   var t = jp231Ymd_(s); if (!t) return '';
   var w = jp231Wd_(t.y, t.m, t.d); return half ? '(' + w + ')' : '（' + w + '）';
 }
+function wd267Sum_(s){return String(s==null?'':s).replace(/^(ご予約日時：\s*)(\d{4})[\-\/](\d{1,2})[\-\/](\d{1,2})(?!\s*[（(])/mg,function(a,p,y,m,d){return p+jp231Fmt_(y+'/'+m+'/'+d,1);});}   // #267/#60 お客様・確認書に出す文面の日付に曜日（予約システムへ送るデータは今のまま）
 function jp231WdD_(d){return jp231Wd_(d.getFullYear(),d.getMonth()+1,d.getDate());}
 function formatDateJp_(iso){
   if(!iso)return '';
@@ -1523,7 +1524,7 @@ function syncRichEdit_(el){
   if(el.id==='seiyakuSummary')cf.summaryHtml=el.innerHTML;
   else if(el.id==='staffShareEdit')cf.staffHtml=el.innerHTML;
 }
-function refreshSeiyakuSummary_(){const el=document.getElementById('seiyakuSummary');if(!el)return;el.textContent=buildOutput(false);syncRichEdit_(el);try{ensureConf_(activeBlock()).summaryAutoHtml=el.innerHTML;}catch(e){}}   // #51
+function refreshSeiyakuSummary_(){const el=document.getElementById('seiyakuSummary');if(!el)return;el.textContent=wd267Sum_(buildOutput(false));syncRichEdit_(el);try{ensureConf_(activeBlock()).summaryAutoHtml=el.innerHTML;}catch(e){}}   // #51
 function toNum_(v){const n=Number(v);return isNaN(n)?0:n;}
 // #46 お茶・水のケース発注：①のケース数 → 料金表（共通オプション）の数量
 const TEA46_=[['TEA24','ペットボトル飲料（お茶）'],['WATER24','ペットボトル飲料（水）']];
@@ -1644,7 +1645,7 @@ function renderConfirmation(){
   <div class="banner">利用確認書（会場：<b>${esc(b.venueName||'(会場未入力)')}</b>${b.venueAddress?'　'+esc(b.venueAddress):''}）。</div>
   <div class="cfg"><h3>ヘッダ・ご利用内容</h3><div class="grid2">
     <label class="inl">立会担当 <input id="confAttendant" type="text" value="${esc(cf.attendant)}" style="flex:1;min-width:200px"></label><label class="inl">営業担当（①ヒアリングシートから自動反映） <input id="confSalesRep" type="text" value="${esc(salesWithTel165_(salesRepText_()))}" readonly style="flex:1;min-width:200px;background:#f1f5f9;color:#64748b;cursor:not-allowed"></label>
-    <label class="inl">利用日（①ヒアリングシートから自動反映） <input id="confUseDate" type="text" value="${esc(q('利用日')||'')}" readonly style="background:#f1f5f9;color:#64748b;cursor:not-allowed"></label><label class="inl">利用時間（①ヒアリングシートから自動反映） <input id="confUseTime" type="text" value="${esc(q('利用時間')||'')}" readonly style="background:#f1f5f9;color:#64748b;cursor:not-allowed"></label></div></div>
+    <label class="inl">利用日（①ヒアリングシートから自動反映） <input id="confUseDate" type="text" value="${esc(q('利用日')?jp231Fmt_(q('利用日'),1):'')}" readonly style="background:#f1f5f9;color:#64748b;cursor:not-allowed"></label><label class="inl">利用時間（①ヒアリングシートから自動反映） <input id="confUseTime" type="text" value="${esc(q('利用時間')||'')}" readonly style="background:#f1f5f9;color:#64748b;cursor:not-allowed"></label></div></div>
   <div class="cfg"><h3>ご成約内容サマリー（テキスト出力を反映・編集可／太字・文字色を選択して変更可）</h3>
     <div class="richbar">${richToolbarHtml()}
       <button class="toolbtn" onclick="refreshSeiyakuSummary_()">🔄 テキスト出力を反映</button>
@@ -1717,7 +1718,7 @@ function renderConfirmation(){
   updatePayNote();
   const ss=document.getElementById('seiyakuSummary');
   if(ss){
-    if(cf.summaryHtml==null){ss.textContent=buildOutput(false);cf.summaryHtml=ss.innerHTML;cf.summaryAutoHtml=cf.summaryHtml;}   // #51
+    if(cf.summaryHtml==null){ss.textContent=wd267Sum_(buildOutput(false));cf.summaryHtml=ss.innerHTML;cf.summaryAutoHtml=cf.summaryHtml;}   // #51
     ss.oninput=()=>syncRichEdit_(ss);
   }
   const stfEl=document.getElementById('staffShareEdit'); if(stfEl)stfEl.oninput=()=>syncRichEdit_(stfEl);
@@ -1955,7 +1956,7 @@ document.addEventListener('input',function(e){if(e.target&&e.target.type==='date
 // renderConfirmation()は呼ばずこの2項目だけ更新する)。
 function syncConfUseDateTime_(){
   const d=document.getElementById('confUseDate'),t=document.getElementById('confUseTime');
-  if(d)d.value=q('利用日')||'';
+  if(d)d.value=q('利用日')?jp231Fmt_(q('利用日'),1):'';   // #60 曜日つき（表示専用）
   if(t)t.value=q('利用時間')||'';
 }
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.pane').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById(b.dataset.tab).classList.add('active');if(b.dataset.tab==='confirmation')syncConfUseDateTime_();});
@@ -2126,8 +2127,6 @@ function hk259Norm_(s){return String(s||'').normalize('NFKC').replace(/[\s（）
 const AE264_P_='年間行事：';
 const AE264_F_=[
   {k:'行事名',type:'text',ph:'例：〇〇株式会社 新年会',req:true},
-  {k:'取引先担当者',type:'text',ph:'取引先の担当者名'},
-  {k:'担当営業',type:'select',sales:true},
   {k:'利用用途',type:'select',options:['会議','セミナー','勉強会','研修','テレワーク','面接・試験','教室・ワークショップ','スチール撮影','ムービー撮影','収録・録音・ボイトレ','パーティー','懇親会','結婚式二次会','婚活パーティー','イベント','物販/チェキ会','オフ会/交流会','ボードゲーム','上映会・映画鑑賞','控室','展示会','ヨガ・ピラティス','楽器演奏・練習','その他','不明']},
   {k:'想定人数',type:'text',ph:'例：80'},
   {k:'開催頻度',type:'select',options:['毎月','2か月ごと','四半期','半年','年1回','年2回','不定期','単発','未確認']},
@@ -2151,6 +2150,7 @@ function ae264Name_(){const el=getEl(AE264_P_+'行事名');return el?String(read
 function ae264BtnText_(){if(AE264_OPEN_)return '年間行事を閉じる';const n=ae264Name_();return ae264Has_()?'年間行事を開く（登録中：'+(n||'行事名が未入力')+'）':'＋年間行事を登録';}
 function ae264Paint_(){
   ae264Rows_().forEach(r=>r.classList.toggle('ae264-off',!AE264_OPEN_));
+  document.querySelectorAll('#hearing .ae264-head').forEach(h=>{h.hidden=!AE264_OPEN_;});
   document.querySelectorAll('#hearing .ae264-btn').forEach(b=>{b.textContent=ae264BtnText_();b.setAttribute('aria-expanded',AE264_OPEN_?'true':'false');b.classList.toggle('on',AE264_OPEN_);});
   document.querySelectorAll('#hearing .ae264-warn').forEach(w=>{const bad=ae264Has_()&&!ae264Name_();w.hidden=!bad;});
   try{hk259Vis_();}catch(e){}
@@ -2165,18 +2165,21 @@ function ae264Bar_(){
 function ae264Decorate_(){
   AE264_OPEN_=false;
   AE264_F_.forEach(f=>{const el=getEl(AE264_P_+f.k);if(!el)return;const r=el.closest('.row');if(!r)return;r.classList.add('ae264-row');
-    const l=r.querySelector('.lbl');if(l){l.textContent='';if(f.req){const m=document.createElement('span');m.className='ae264-req';m.textContent='＊';m.setAttribute('aria-hidden','true');l.appendChild(m);}l.appendChild(document.createTextNode('年間行事：'+f.k));}
+    const l=r.querySelector('.lbl');if(l){l.textContent='';if(f.req){const m=document.createElement('span');m.className='ae264-req';m.textContent='＊';m.setAttribute('aria-hidden','true');l.appendChild(m);}l.appendChild(document.createTextNode(f.k));}   // #265 表示名に「年間行事：」は付けない（保存キーはそのまま）}
     if(f.ph&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA'))el.placeholder=f.ph;
     const mm=r.querySelector('.field > .memo:not([data-sectionmemo])');if(mm)mm.hidden=true;});
   const u=getEl('用途'),ur=u&&u.closest('.row'),fl=ur&&ur.querySelector('.field');
   // 並び順を項目順で組み直すボード（TSCM）でも、用途の直後に置く
   if(ur){let at=ur;ae264Rows_().forEach(r=>{if(r.parentNode===ur.parentNode&&at.nextSibling!==r)ur.parentNode.insertBefore(r,at.nextSibling);at=r;});}
   if(fl&&!fl.querySelector('.ae264-bar'))fl.appendChild(ae264Bar_());
+  ae264Head_(ae264Rows_()[0]);
 }
+function ae264Head_(first){if(!first||(first.previousElementSibling&&first.previousElementSibling.classList.contains('ae264-head')))return;const h=document.createElement('div');h.className='hk259-sub ae264-head';h.textContent='【年間行事】';h.hidden=!AE264_OPEN_;first.parentNode.insertBefore(h,first);}
 // 引継ぎの写し：用途の写しの下にもボタン
 function ae264Mirror_(){
   const m=document.querySelector('#hearing .hk259-mirror [data-hk259row="用途"]');
   if(m){const fl=m.querySelector('.field');if(fl&&!fl.querySelector('.ae264-bar'))fl.appendChild(ae264Bar_());}
+  ae264Head_(document.querySelector('#hearing .hk259-mirror [data-hk259row="'+AE264_P_+'行事名"]'));
   ae264Paint_();
 }
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.closest&&t.closest('#hearing')&&(t.closest('.ae264-row')||t.closest('[data-hk259row^="'+AE264_P_+'"]')))setTimeout(()=>{document.querySelectorAll('#hearing .ae264-btn').forEach(b=>{if(!AE264_OPEN_)b.textContent=ae264BtnText_();});document.querySelectorAll('#hearing .ae264-warn').forEach(w=>{w.hidden=!(ae264Has_()&&!ae264Name_());});},0);});
@@ -2433,7 +2436,7 @@ function hk259Apply_(){
     '#hearing .hk259 .hk259-note{font-size:12px;color:#6e6e73;line-height:1.6;margin:4px 0 8px}',
     '#hearing .row.ae264-off{display:none!important}#hearing .ae264-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}',
     '#hearing .ae264-btn{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid #0066cc;background:#fff;color:#0066cc;font-size:14px;font-weight:600;cursor:pointer}#hearing .ae264-btn.on{background:#0066cc;color:#fff}#hearing .ae264-btn:focus-visible{outline:2px solid #0066cc;outline-offset:2px}',
-    '#hearing .ae264-warn{font-size:13px;color:#b3261e}#hearing .ae264-req{color:#b3261e;margin-right:2px}#hearing .row.ae264-row{background:#f5f5f7}',
+    '#hearing .ae264-head{font-size:13px;font-weight:600;color:#1d1d1f;margin:12px 0 4px;padding-top:12px;border-top:1px solid #e8e8ed}#hearing .ae264-head[hidden]{display:none!important}#hearing .ae264-warn{font-size:13px;color:#b3261e}#hearing .ae264-req{color:#b3261e;margin-right:2px}#hearing .row.ae264-row{background:#f5f5f7}',
     '#hearing .hk259-lsub{display:inline-block;margin-top:2px;font-size:12px;font-weight:400;color:#6e6e73}',
     '#hearing textarea.hk259-handover{min-height:150px;line-height:1.6;background:#fff!important;border:1px solid #d2d2d7!important;color:#1d1d1f}',
     '#hearing textarea.hk259-handover:focus{outline:2px solid #0066cc;outline-offset:1px}',
@@ -2463,6 +2466,7 @@ function hk259Apply_(){
   const r0=renderHearing;renderHearing=function(){try{hk259Schema_();}catch(e){console.warn('hk259',e);}try{ae264Schema_();}catch(e){console.warn('ae264',e);}const x=r0.apply(this,arguments);try{ae264Decorate_();}catch(e){console.warn('ae264',e);}try{hk259Decorate_();}catch(e){console.warn('hk259',e);}try{ae264Mirror_();}catch(e){console.warn('ae264',e);}return x;};
 })();
 // hk259:end
+
 
 
 // kk56:start
