@@ -14,7 +14,7 @@ function generateConfirmationPdf(payload) {
 
   var html = renderConfirmationHtml_(variant, data, venue);
 
-  var baseName = (venue.name || 'TSCM') + '_' + (data.company || '') + '_利用確認書_' +
+  var baseName = (venue.name || 'TSCM') + '_' + (data.company || '') + fn268Part_(data.useDate, data.useTime) + '_利用確認書_' +
                  (variant === 'sign' ? 'サイン用' : 'スタッフ用');
   var blob = Utilities.newBlob(html, 'text/html', baseName + '.html');
   var pdf  = blob.getAs('application/pdf').setName(baseName + '.pdf');
@@ -36,7 +36,7 @@ function generateLayoutPdf(payload) {
   var venueLabel = data.venueName || '';
 
   var html = renderLayoutHtml_(data, venueLabel);
-  var baseName = (venueLabel || 'TSCM') + '_' + (data.company || '') + '_レイアウト図';
+  var baseName = (venueLabel || 'TSCM') + '_' + (data.company || '') + fn268Part_(data.useDate, data.useTime) + '_レイアウト図';
   var blob = Utilities.newBlob(html, 'text/html', baseName + '.html');
   var pdf = blob.getAs('application/pdf').setName(baseName + '.pdf');
 
