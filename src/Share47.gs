@@ -123,13 +123,13 @@ function ts47PurgeExpiredShareLinks() {
     return purged;
   });
 }
-// 持ち主だけ：毎日3時台のトリガーを置き直して、すぐに1回消す
-function apiTs65SetupPurge() {
+// このボードはトリガーを作る権限を持たない（足すと本番の再承認が要る）ため、
+// GPCMボードの共有PDF掃除と同じく、ボードを開いたときに6時間に1回まで消す
+function apiTs65Tick() {
   try {
-    var me = String(Session.getActiveUser().getEmail() || ''), owner = String(Session.getEffectiveUser().getEmail() || '');
-    if (!me || me !== owner) return { ok: false };
-    ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'ts47PurgeExpiredShareLinks') ScriptApp.deleteTrigger(t); });
-    ScriptApp.newTrigger('ts47PurgeExpiredShareLinks').timeBased().everyDays(1).atHour(3).inTimezone('Asia/Tokyo').create();
+    var c = CacheService.getScriptCache();
+    if (c.get('ts65PurgedAt')) return { ok: true, skipped: true };
+    c.put('ts65PurgedAt', '1', 21600);
     return { ok: true, purged: ts47PurgeExpiredShareLinks() };
-  } catch (e) { return { ok: false, msg: String(e && e.message || e) }; }
+  } catch (e) { return { ok: false }; }
 }

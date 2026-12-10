@@ -1308,4 +1308,9 @@ body.skp-open #skp-shade{opacity:1;pointer-events:auto}
 })();
 </script>
 <!-- nt270:end -->
+<script>
+// #65 期限切れの共有リンクを消す（6時間に1回まで・画面の動きには影響しない）
+(function(){ function go(){ try { setTimeout(function(){ google.script.run.withFailureHandler(function(){}).withSuccessHandler(function(){}).apiTs65Tick(); }, 15000); } catch (e) {} }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go(); })();
+</script>
 </body></html>
