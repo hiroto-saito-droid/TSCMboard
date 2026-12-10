@@ -1184,4 +1184,121 @@ body.skp-open #skp-shade{opacity:1;pointer-events:auto}
 })();
 </script>
 <!-- g249:end -->
+<!-- nt270:start  お知らせのベル（変更点と操作の動画）。動画はサーバーが中身を渡す（共有リンクは使わない） -->
+<style>
+#nt270b{position:relative;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;padding:0;margin:0 0 0 4px;border:1px solid #d2d2d7;border-radius:999px;background:#fff;color:#1d1d1f;cursor:pointer;vertical-align:middle;font:inherit;box-shadow:none}
+#nt270b:hover{background:#f5f5f7}
+#nt270b:active{transform:scale(.96)}
+#nt270b:focus-visible,#nt270d button:focus-visible{outline:2px solid #0066cc;outline-offset:2px}
+#nt270b svg{width:20px;height:20px;display:block}
+#nt270b .bd{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:999px;background:#0066cc;color:#fff;font-size:12px;font-weight:600;line-height:20px;text-align:center;border:2px solid #fff}
+#nt270b .bd[hidden]{display:none}
+#nt270d{width:min(760px,calc(100% - 24px));max-height:calc(100% - 24px);padding:0;border-radius:18px;color:#1d1d1f;background:#fff;border:1px solid #d2d2d7}
+#nt270d::backdrop{background:rgba(0,0,0,.45)}
+#nt270d .hd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 24px;border-bottom:1px solid #e5e5ea;position:sticky;top:0;background:#fff;z-index:1}
+#nt270d h2{margin:0;font-size:19px;font-weight:600;letter-spacing:0}
+#nt270d .x{min-width:44px;min-height:44px;border:1px solid #d2d2d7;border-radius:999px;background:#fff;color:#1d1d1f;font-size:14px;cursor:pointer;padding:0 16px;font-family:inherit}
+#nt270d .bdy{padding:8px 24px 24px;overflow:auto}
+#nt270d .lead{margin:16px 0 0;font-size:14px;color:#6e6e73;line-height:1.6}
+#nt270d article{padding:24px 0;border-bottom:1px solid #e5e5ea}
+#nt270d article:last-child{border-bottom:none}
+#nt270d .meta{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:13px;color:#6e6e73}
+#nt270d .new{display:inline-block;padding:2px 10px;border-radius:999px;background:#0066cc;color:#fff;font-size:12px;font-weight:600}
+#nt270d h3{margin:0 0 16px;font-size:17px;font-weight:600;line-height:1.5}
+#nt270d h4{margin:16px 0 8px;font-size:14px;font-weight:600;color:#1d1d1f}
+#nt270d ul,#nt270d ol{margin:0;padding-left:1.4em;font-size:14px;line-height:1.75;color:#424245}
+#nt270d li{margin:0 0 4px}
+#nt270d .note{margin:16px 0 0;font-size:14px;color:#424245;background:#f5f5f7;border-radius:12px;padding:12px 16px;line-height:1.6}
+#nt270d .vbox{position:relative;aspect-ratio:16/9;border-radius:12px;background:#f5f5f7;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;overflow:hidden;margin:16px 0 0}
+#nt270d video{width:100%;height:100%;display:block;background:#000}
+#nt270d .pg{width:min(320px,80%);height:6px;border-radius:3px;background:#e5e5ea;overflow:hidden}
+#nt270d .pg i{display:block;height:100%;width:0;background:#0066cc;transition:width .3s}
+#nt270d .pg[hidden],#nt270d [hidden]{display:none!important}
+#nt270d .st{font-size:13px;color:#6e6e73;min-height:1.4em;text-align:center}
+#nt270d .st.err{color:#b3261e}
+#nt270d .pill{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:999px;font-size:15px;font-weight:600;cursor:pointer;border:1px solid #0066cc;background:#0066cc;color:#fff;font-family:inherit}
+#nt270d .pill[disabled]{opacity:.5;cursor:default}
+#nt270d .empty{padding:40px 0;text-align:center;font-size:15px;color:#6e6e73}
+@media (max-width:600px){#nt270d .hd{padding:12px 16px}#nt270d .bdy{padding:4px 16px 16px}#nt270d h3{font-size:16px}}
+@media (prefers-reduced-motion: reduce){#nt270d .pg i{transition:none}#nt270b:active{transform:none}}
+@media print{#nt270b,#nt270d{display:none!important}}
+</style>
+<script>
+(function(){
+  if (window.__nt270) return; window.__nt270 = 1;
+  var KEY = 'nt270_tscm', TITLE = "TSCMボードのお知らせ", LEAD = "ボードに加わった変更と、操作のしかたです。新しいものが上です。";
+  function call(op, id, idx, ok, ng){ google.script.run.withFailureHandler(function(){ ng(''); }).withSuccessHandler(function(r){ if (!r || r.ok !== true) return ng(r && r.msg ? String(r.msg) : ''); ok(r); }).apiNews270(op, id, idx); }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function seen(){ try { var a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function keep(ids){ try { localStorage.setItem(KEY, JSON.stringify(ids.slice(0, 200))); } catch (e) {} }
+  function day(s){ var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); if (!m) return esc(s); var d = new Date(+m[1], +m[2] - 1, +m[3]), w = '日月火水木金土'.charAt(d.getDay());
+    try { if (typeof jp231Wd_ === 'function') w = jp231Wd_(+m[1], +m[2], +m[3]); } catch (e) {} return m[1] + '年' + (+m[2]) + '月' + (+m[3]) + '日（' + w + '）'; }
+  function bytes(b64){ var bin = atob(b64), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return u8; }
+  var btn, badge, dg, body, list = null;
+  function setBadge(){
+    if (!btn || !list) return; var s = seen(), n = list.filter(function(x){ return s.indexOf(x.id) < 0; }).length;
+    badge.textContent = n > 99 ? '99+' : String(n); badge.hidden = n === 0;
+    btn.setAttribute('aria-label', n ? 'お知らせ（新着' + n + '件）' : 'お知らせ'); btn.title = n ? 'お知らせ：新着' + n + '件' : 'お知らせ';
+  }
+  function load(cb){ call('list', '', 0, function(r){ list = r.items || []; setBadge(); if (cb) cb(); }, function(){ if (cb) cb('お知らせを読み込めませんでした。時間をおいてお試しください。'); }); }
+  function render(){
+    var s = seen();
+    if (!list || !list.length) { body.innerHTML = '<p class="empty">新しいお知らせはありません。</p>'; return; }
+    var h = '<p class="lead">' + esc(LEAD) + '</p>';
+    list.forEach(function(x, i){
+      h += '<article aria-labelledby="nt270h' + i + '"><p class="meta"><span>' + day(x.date) + '</span>' + (s.indexOf(x.id) < 0 ? '<span class="new">新着</span>' : '') + '</p>'
+        + '<h3 id="nt270h' + i + '">' + esc(x.title) + '</h3>';
+      if (x.changes && x.changes.length) h += '<h4>変更点</h4><ul>' + x.changes.map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
+      if (x.steps && x.steps.length) h += '<h4>操作のしかた</h4><ol>' + x.steps.map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>';
+      if (x.note) h += '<p class="note">' + esc(x.note) + '</p>';
+      if (x.video) h += '<div class="vbox" data-v="' + esc(x.id) + '"><button type="button" class="pill" data-pl>操作の動画を見る' + (x.sec ? '（約' + Math.max(1, Math.round(x.sec / 60)) + '分）' : '') + '</button><div class="pg" hidden><i></i></div><div class="st" role="status" aria-live="polite"></div></div>';
+      h += '</article>';
+    });
+    body.innerHTML = h;
+    body.querySelectorAll('[data-pl]').forEach(function(b){ b.addEventListener('click', function(){ play(b.parentNode); }); });
+  }
+  function play(vb){
+    var id = vb.getAttribute('data-v'), pl = vb.querySelector('[data-pl]'), pg = vb.querySelector('.pg'), bar = pg.querySelector('i'), st = vb.querySelector('.st');
+    if (vb.__busy) return; vb.__busy = 1; pl.hidden = true; pg.hidden = false; bar.style.width = '4%'; st.className = 'st'; st.textContent = '動画を読み込んでいます…';
+    var parts = [];
+    (function step(i, n){
+      call('mp4', id, i, function(r){
+        parts.push(bytes(r.data)); var tot = r.n || n || 1; bar.style.width = Math.round((i + 1) / tot * 100) + '%';
+        if (i + 1 < tot) return step(i + 1, tot);
+        var url = URL.createObjectURL(new Blob(parts, { type: 'video/mp4' }));
+        vb.innerHTML = ''; var v = document.createElement('video'); v.controls = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.src = url; v.setAttribute('aria-label', '操作の動画');
+        vb.appendChild(v); var p = v.play(); if (p && p.catch) p.catch(function(){}); v.focus();
+      }, function(m){
+        vb.__busy = 0; pg.hidden = true; pl.hidden = false; pl.textContent = 'もう一度読み込む'; st.className = 'st err'; st.textContent = m || '動画を読み込めませんでした。時間をおいてお試しください。';
+      });
+    })(0, 0);
+  }
+  function build(){
+    if (dg) return;
+    dg = document.createElement('dialog'); dg.id = 'nt270d'; dg.setAttribute('aria-labelledby', 'nt270t');
+    dg.innerHTML = '<div class="hd"><h2 id="nt270t">' + esc(TITLE) + '</h2><button type="button" class="x" data-x>閉じる</button></div><div class="bdy"></div>';
+    document.body.appendChild(dg); body = dg.querySelector('.bdy');
+    dg.querySelector('[data-x]').addEventListener('click', function(){ dg.close(); });
+    dg.addEventListener('click', function(e){ if (e.target === dg) dg.close(); });
+    dg.addEventListener('close', function(){ dg.querySelectorAll('video').forEach(function(v){ v.pause(); }); if (btn) btn.focus(); });
+  }
+  function open(){
+    build(); body.innerHTML = '<p class="empty">読み込んでいます…</p>';
+    try { dg.showModal(); } catch (e) { dg.setAttribute('open', ''); }
+    var go = function(err){ if (err && !list) { body.innerHTML = '<p class="empty">' + esc(err) + '</p>'; return; } render(); keep(list.map(function(x){ return x.id; }).concat(seen())); setBadge(); };
+    if (list) go(); else load(go);
+  }
+  function place(btn){ var u = document.getElementById('caseUrlBtn'); if (!u || !u.parentNode) return false; u.parentNode.insertBefore(btn, u.nextSibling); return true; }
+  function mk(k){
+    if (document.getElementById('nt270b')) return;
+    btn = document.createElement('button'); btn.type = 'button'; btn.id = 'nt270b'; btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-label', 'お知らせ'); btn.title = 'お知らせ';
+    btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9z"></path><path d="M10 19a2 2 0 0 0 4 0"></path></svg><span class="bd" hidden></span>';
+    badge = btn.querySelector('.bd');
+    if (!place(btn)) { btn = null; if (k < 40) setTimeout(function(){ mk(k + 1); }, 500); return; }
+    btn.addEventListener('click', open); load();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ mk(0); }); else mk(0);
+})();
+</script>
+<!-- nt270:end -->
 </body></html>
