@@ -1218,6 +1218,9 @@ body.skp-open #skp-shade{opacity:1;pointer-events:auto}
 #nt270d .st.err{color:#b3261e}
 #nt270d .pill{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:999px;font-size:15px;font-weight:600;cursor:pointer;border:1px solid #0066cc;background:#0066cc;color:#fff;font-family:inherit}
 #nt270d .pill[disabled]{opacity:.5;cursor:default}
+#nt270d .mine{margin:16px 0 0;padding:16px 20px;border-radius:12px;background:#f5f5f7}
+#nt270d .mine h3{margin:0 0 8px}
+#nt270d .memo{margin:8px 0 0;font-size:14px;line-height:1.7;color:#424245;white-space:pre-wrap;overflow-wrap:anywhere}
 #nt270d .empty{padding:40px 0;text-align:center;font-size:15px;color:#6e6e73}
 @media (max-width:600px){#nt270d .hd{padding:12px 16px}#nt270d .bdy{padding:4px 16px 16px}#nt270d h3{font-size:16px}}
 @media (prefers-reduced-motion: reduce){#nt270d .pg i{transition:none}#nt270b:active{transform:none}}
@@ -1234,16 +1237,21 @@ body.skp-open #skp-shade{opacity:1;pointer-events:auto}
   function day(s){ var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); if (!m) return esc(s); var d = new Date(+m[1], +m[2] - 1, +m[3]), w = '日月火水木金土'.charAt(d.getDay());
     try { if (typeof jp231Wd_ === 'function') w = jp231Wd_(+m[1], +m[2], +m[3]); } catch (e) {} return m[1] + '年' + (+m[2]) + '月' + (+m[3]) + '日（' + w + '）'; }
   function bytes(b64){ var bin = atob(b64), u8 = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return u8; }
-  var btn, badge, dg, body, list = null;
+  var btn, badge, dg, body, list = null, mine = [];
   function setBadge(){
-    if (!btn || !list) return; var s = seen(), n = list.filter(function(x){ return s.indexOf(x.id) < 0; }).length;
+    if (!btn || !list) return; var s = seen(), n = list.concat(mine).filter(function(x){ return s.indexOf(x.id) < 0; }).length;
     badge.textContent = n > 99 ? '99+' : String(n); badge.hidden = n === 0;
     btn.setAttribute('aria-label', n ? 'お知らせ（新着' + n + '件）' : 'お知らせ'); btn.title = n ? 'お知らせ：新着' + n + '件' : 'お知らせ';
   }
-  function load(cb){ call('list', '', 0, function(r){ list = r.items || []; setBadge(); if (cb) cb(); }, function(){ if (cb) cb('お知らせを読み込めませんでした。時間をおいてお試しください。'); }); }
+  function load(cb){ call('list', '', 0, function(r){ list = r.items || []; mine = r.mine || []; setBadge(); if (cb) cb(); }, function(){ if (cb) cb('お知らせを読み込めませんでした。時間をおいてお試しください。'); }); }
   function render(items, arch){
     var s = seen(); items = items || list;
-    if (!items || !items.length) { body.innerHTML = '<p class="empty">' + (arch ? 'お知らせが見つかりませんでした。' : '新しいお知らせはありません。3日より前のお知らせは、スプレッドシート「アプリ不具合＆要望」のメモ欄から見られます。') + '</p>'; return; }
+    var mh = '';
+    if (!arch && mine.length) {   // #277 自分が入れた依頼の対応完了
+      mh = '<h3 style="margin:24px 0 0">ご依頼の対応が完了しました</h3>';
+      mine.forEach(function(x, i){ mh += '<section class="mine" aria-labelledby="nt277h' + i + '"><p class="meta"><span>' + day(x.date) + ' 完了</span><span>' + esc(x.tab) + (x.no ? ' No.' + esc(x.no) : '') + '</span>' + (s.indexOf(x.id) < 0 ? '<span class="new">新着</span>' : '') + '</p><h3 id="nt277h' + i + '">' + esc(x.title) + '</h3>' + (x.memo ? '<p class="memo">' + esc(x.memo) + '</p>' : '') + '</section>'; });
+    }
+    if (!items || !items.length) { body.innerHTML = mh + '<p class="empty">' + (arch ? 'お知らせが見つかりませんでした。' : '新しいお知らせはありません。3日より前のお知らせは、スプレッドシート「アプリ不具合＆要望」のメモ欄から見られます。') + '</p>'; return; }
     var h = '<p class="lead">' + esc(arch ? 'スプレッドシート「アプリ不具合＆要望」のメモ欄のリンクから開いたお知らせです。修正から3日たったお知らせは、ベルの一覧からは外れます。' : LEAD + '3日たつとベルの一覧から外れ、スプレッドシート「アプリ不具合＆要望」のメモ欄から見られます。') + '</p>';
     items.forEach(function(x, i){
       h += '<article aria-labelledby="nt270h' + i + '"><p class="meta"><span>' + day(x.date) + '</span>' + (!arch && s.indexOf(x.id) < 0 ? '<span class="new">新着</span>' : '') + '</p>'
@@ -1254,7 +1262,7 @@ body.skp-open #skp-shade{opacity:1;pointer-events:auto}
       if (x.video) h += '<div class="vbox" data-v="' + esc(x.id) + '"><button type="button" class="pill" data-pl>操作の動画を見る' + (x.sec ? '（約' + Math.max(1, Math.round(x.sec / 60)) + '分）' : '') + '</button><div class="pg" hidden><i></i></div><div class="st" role="status" aria-live="polite"></div></div>';
       h += '</article>';
     });
-    body.innerHTML = h;
+    body.innerHTML = mh + h;
     body.querySelectorAll('[data-pl]').forEach(function(b){ b.addEventListener('click', function(){ play(b.parentNode); }); });
   }
   function play(vb){
@@ -1285,7 +1293,7 @@ body.skp-open #skp-shade{opacity:1;pointer-events:auto}
   function open(){
     build(); body.innerHTML = '<p class="empty">読み込んでいます…</p>';
     try { dg.showModal(); } catch (e) { dg.setAttribute('open', ''); }
-    var go = function(err){ if (err && !list) { body.innerHTML = '<p class="empty">' + esc(err) + '</p>'; return; } render(); keep(list.map(function(x){ return x.id; }).concat(seen())); setBadge(); };
+    var go = function(err){ if (err && !list) { body.innerHTML = '<p class="empty">' + esc(err) + '</p>'; return; } render(); keep(list.concat(mine).map(function(x){ return x.id; }).concat(seen())); setBadge(); };
     if (list) go(); else load(go);
   }
   // #273 スプレッドシートのメモ欄のリンク（?news=お知らせのID）から1件だけ開く（3日たって一覧から外れたものも）

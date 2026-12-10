@@ -4,11 +4,33 @@ var NEWS270 = [{"id":"tscm-20261210-textout","date":"2026-12-10","title":"テキ
 // #273 修正から3日たったお知らせはベルの一覧から外す（アーカイブ）。シートのメモ欄のリンク（?news=ID）からは1件ずつ見られる
 function nt273Live_(x) { var t = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd'); return (Date.parse(t) - Date.parse(x.date)) / 864e5 < 3; }
 function nt273Pub_(x) { return { id: x.id, date: x.date, title: x.title, changes: x.changes, steps: x.steps, note: x.note, video: x.mp4.length > 0, sec: x.sec }; }
+// #277 シート「アプリ不具合＆要望」で、開いた人が入力者の依頼が「対応完了」になったら、ベルで知らせる（完了日から7日間）
+var NT277_SS = '1JJ22Uo4lirWspfvkmJTbWeH1_HDegYtX7_gcOZr2FlQ';
+var NT277_STAFF = {"安達":"mai-adachi@adval.jp","安達真衣":"mai-adachi@adval.jp","佐々木":"yuki-sasaki@adval.jp","佐々木優希":"yuki-sasaki@adval.jp","新井":"ryota-arai@adval.jp","新井良太":"ryota-arai@adval.jp","齋藤(洸)":"hiroto-saito@adval.jp","齋藤洸翔":"hiroto-saito@adval.jp","齋藤":"hiroto-saito@adval.jp","関口":"kana-sekiguchi@adval.jp","関口加奈":"kana-sekiguchi@adval.jp","齊藤(由)":"yuya-saitou@adval.jp","齊藤由也":"yuya-saitou@adval.jp","齊藤":"yuya-saitou@adval.jp","森山":"ryota-moriyama@adval.jp","森山遼太":"ryota-moriyama@adval.jp","山本":"tsubura-yamamoto@adval.jp","山本つぶら":"tsubura-yamamoto@adval.jp","山岸":"risa-yamagishi@adval.jp","山岸理彩":"risa-yamagishi@adval.jp","森田":"manami-morita@adval.jp","森田真菜美":"manami-morita@adval.jp","松本":"emi-matsumoto@adval.jp","松本恵実":"emi-matsumoto@adval.jp","清水":"kaho-shimizu@adval.jp","清水花穂":"kaho-shimizu@adval.jp","竹内":"kento-takeuchi@adval.jp","竹内健人":"kento-takeuchi@adval.jp","岡本":"kana-okamoto@adval.jp","岡本華奈":"kana-okamoto@adval.jp"};
+function nt277Key_(s) { var t = String(s || ''); try { t = t.normalize('NFKC'); } catch (e) {} return t.replace(/s+/g, ''); }
+function nt277Rows_() {
+  var c = CacheService.getScriptCache(), raw = c.get('nt277rows'); if (raw) { try { return JSON.parse(raw); } catch (e) {} }
+  var today = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd'), rows = [], ss = SpreadsheetApp.openById(NT277_SS);
+  ['TS/GPCMボード', '本予約フォーム', '大型スペースカレンダー'].forEach(function (tab) {
+    var sh = ss.getSheetByName(tab); if (!sh) return; var last = sh.getLastRow(); if (last < 4) return;
+    var v = sh.getRange(4, 1, last - 3, 8).getValues(), gn = sh.getRange(4, 7, last - 3, 1).getNotes(), dn = sh.getRange(4, 4, last - 3, 1).getNotes();
+    v.forEach(function (r, i) {
+      var who = String(r[2]).trim(); if (!who || !(r[6] === true || /完了|済/.test(String(r[6])))) return;
+      if (who === '齋藤' && /nt273:/.test(String(dn[i][0] || ''))) return;   // ボードが自分で書いた記録は知らせない
+      var m = /nt273done:(d{4}-d{2}-d{2})/.exec(String(gn[i][0] || '')), d = m ? m[1] : today;
+      if ((Date.parse(today) - Date.parse(d)) / 864e5 >= 7) return;
+      rows.push({ id: 'req-' + tab + '-' + (4 + i) + '-' + d, who: nt277Key_(who), tab: tab, no: String(r[0]), date: d, title: String(r[3]), memo: String(r[7]).slice(0, 3000) });
+    });
+  });
+  try { c.put('nt277rows', JSON.stringify(rows), 300); } catch (e) {}
+  return rows;
+}
+function nt277Mine_(em) { try { em = String(em || '').toLowerCase(); return nt277Rows_().filter(function (x) { return NT277_STAFF[x.who] === em; }).map(function (x) { return { id: x.id, tab: x.tab, no: x.no, date: x.date, title: x.title, memo: x.memo }; }); } catch (e) { return []; } }
 function apiNews270(op, id, idx) {
   try {
     var em = String(Session.getActiveUser().getEmail() || '');
     if (!/@adval\.jp$/i.test(em)) return { ok: false, msg: '社内のアカウントで開いてください。' };
-    if (op === 'list') return { ok: true, items: NEWS270.filter(nt273Live_).map(nt273Pub_) };
+    if (op === 'list') return { ok: true, items: NEWS270.filter(nt273Live_).map(nt273Pub_), mine: nt277Mine_(em) };
     if (op === 'one') { var o1 = NEWS270.filter(function (x) { return x.id === String(id); })[0]; return o1 ? { ok: true, item: nt273Pub_(o1) } : { ok: false, msg: 'お知らせが見つかりませんでした。' }; }
     if (op !== 'mp4') return { ok: false };
     var it = NEWS270.filter(function (x) { return x.id === String(id); })[0];
