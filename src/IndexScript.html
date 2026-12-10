@@ -1519,14 +1519,15 @@ function makeLayoutPdf(){
     .withFailureHandler(function(e){ if(box)box.textContent='PDF作成エラー: '+e; })
     .generateLayoutPdf(JSON.stringify(d));
 }
-const PAY_PRE=['【事前】GMO銀行振込','【事前】GMOカード決済','【事前】みずほ銀行振込','【当日】現金','【当日】カード決済','【当日】QRカード決済','【後払い】請求書払い（ビジネスアカウント）','【予約サイト】予約サイト指定方法'];
-const PAY_ADD=['【当日】現金','【当日】カード決済','【当日】QRカード決済','【後払い】請求書払い（ビジネスアカウント）'];
+const PAY_PRE=['【事前】GMO銀行振込','【事前】GMOカード決済','【事前】みずほ銀行振込','【当日】現金','【当日】カード決済','【当日】QRカード決済','【後払い】請求書払い（ビジネスアカウント）','【予約サイト】予約サイト指定方法','【代理店】GOBLIN','【代理店】会議室コンシェルジュ'];
+const PAY_ADD=['【当日】現金','【当日】カード決済','【当日】QRカード決済','【後払い】請求書払い（ビジネスアカウント）','【代理店】GOBLIN','【代理店】会議室コンシェルジュ'];
+const PAY_NOTE_DAIRI='【代理店】請求については、ご予約サイトからご案内させていただきます。';   // No.22 代理店（GOBLIN・会議室コンシェルジュは予約サイト側で請求）
 const PAY_NOTE_GMO='GMO銀行振込・カード決済の場合：領収書を希望される際は、マイページからダウンロードするようご案内をお願いします。';
 const PAY_NOTE_MIZUHO='みずほ銀行振込の場合：領収書を希望される際は、後日PDFにて発行する旨をお伝えください。';
 const PAY_NOTE_ATO='ご利用月締めの翌月末払いにて請求書を発行いたします。請求書は翌月３営業日以内にビジネスアカウントのマイページよりダウンロード可能となります。';
 const PAY_NOTE_SITE='予約サイトを通じてのお支払いとなります。お支払い方法は予約サイトを通じて、ご確認ください。';
 const PAY_NOTE_TOJITSU='領収書は後日PDFにて発行いたします。\n※ジョブカン領収書は「但書：スペース利用に関する費用として」固定です。';
-function payNoteFor(v){v=v||'';if(/GMO/.test(v))return PAY_NOTE_GMO;if(/みずほ/.test(v))return PAY_NOTE_MIZUHO;if(/後払い/.test(v))return PAY_NOTE_ATO;if(/予約サイト/.test(v))return PAY_NOTE_SITE;if(/当日/.test(v))return PAY_NOTE_TOJITSU;return '';}
+function payNoteFor(v){v=v||'';if(/^【代理店】/.test(v))return PAY_NOTE_DAIRI;if(/GMO/.test(v))return PAY_NOTE_GMO;if(/みずほ/.test(v))return PAY_NOTE_MIZUHO;if(/後払い/.test(v))return PAY_NOTE_ATO;if(/予約サイト/.test(v))return PAY_NOTE_SITE;if(/当日/.test(v))return PAY_NOTE_TOJITSU;return '';}
 function updatePayNote(){const s=document.getElementById('prePay'),a=document.getElementById('addPay'),n=document.getElementById('payNote');if(!n)return;const pn=s?payNoteFor(s.value):'',an=a?payNoteFor(a.value):'';if(!an||an===pn){n.textContent=pn;}else{n.textContent='【事前確定分の支払方法】'+pn+'\n\n【追加分の支払方法】'+an;}}
 const payOptHtml=(a,sel)=>a.map(o=>`<option ${o===sel?'selected':''}>${o}</option>`).join('');
 // ③利用確認書タブ限定の入力欄(立会担当・事前確定金額など)は、①ヒアリングシートと違い
