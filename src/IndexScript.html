@@ -38,12 +38,13 @@ let currentCaseId=null;
 // 抵触しうるため、案件データとしての保存対象からは除外する（利用確認書PDFへの反映のみ）。
 function blocksForSave_(){return state.blocks.map(b=>{const c=Object.assign({},b);delete c.layoutImgs;return c;});}
 function startNewCase(){
-  if(!confirm('現在の入力内容を破棄して新規案件を開始します。よろしいですか？'))return;
+  if(!confirm('新規案件を開始します。いまの案件は自動保存されています（①の必須項目が未入力の場合は保存されません）。よろしいですか？'))return;
+  as115FlushNow_();AS115_.gen++;   // #68
   currentCaseId=null;
   state={blocks:[{id:1,venueName:'',venueAddress:'',snap:null}],active:1,seq:1};
   const status=document.getElementById('saveCaseStatus');
   if(status)status.textContent='新規案件を開始しました';
-  renderAll();
+  renderAll();as115Reset_(null);   // #68
 }
 // METAの必須項目が未入力の状態での保存を防ぐ(案件を特定するための情報が
 // 欠けたまま保存されるのを避けるため)。予約管理番号は任意項目のため対象外。
@@ -52,6 +53,58 @@ function metaMissingFields_(){
   const out=[];HEARING.forEach(sec=>sec.items.forEach(it=>{if(isRequired42_(sec.cat,it.item)&&!q(it.item))out.push(it.item);}));   // #42 METAと①基本内容の必須
   return out;
 }
+// ============================================================
+// #68 自動保存（2026-12-11・GPCM #115 と同じ）：何かを変えたら、手を止めて約2.5秒後に自動で保存する。
+//   ・入力・選択・ボタン操作のあと、画面の内容が前回保存時から変わっていたときだけ保存する
+//   ・①の必須項目が未入力の新規案件は保存しない（上部に「自動保存待ち」と出す）
+//   ・開いた後に他の人が同じ案件を保存していたら上書きせず止める（開き直してもらう）
+// ============================================================
+const AS115_={timer:null,busy:false,again:false,base:null,at:null,gen:0,stop:false};
+function as115Fp_(){try{if(!state||!activeBlock())return null;snapshot();return JSON.stringify(state.blocks);}catch(e){return null;}}
+function as115Status_(t,color){const el=document.getElementById('saveCaseStatus');if(el){el.textContent=t;el.style.color=color||'';}}
+function as115Reset_(updatedAt){AS115_.gen++;clearTimeout(AS115_.timer);AS115_.timer=null;AS115_.again=false;AS115_.stop=false;AS115_.at=updatedAt||null;AS115_.base=as115Fp_();}
+function as115Schedule_(){if(AS115_.stop)return;clearTimeout(AS115_.timer);AS115_.timer=setTimeout(as115Run_,2500);}
+function as115FlushNow_(){if(AS115_.timer){clearTimeout(AS115_.timer);AS115_.timer=null;as115Run_();}}
+function as115Dirty_(){if(AS115_.timer||AS115_.busy)return true;const fp=as115Fp_();return fp!=null&&fp!==AS115_.base;}
+function as115Run_(){
+  AS115_.timer=null;
+  if(AS115_.stop)return;
+  if(AS115_.busy){AS115_.again=true;return;}
+  const fp=as115Fp_(); if(fp==null||fp===AS115_.base)return;
+  const missing=metaMissingFields_();
+  if(missing.length){as115Status_('自動保存待ち（①の必須項目が未入力：'+missing.join('、')+'）','#b45309');return;}
+  const b=activeBlock();
+  const payload={caseId:currentCaseId,venueName:b.venueName||'',venueAddress:b.venueAddress||'',company:q('会社名'),client:q('担当者'),blocks:blocksForSave_(),auto:true,baseUpdatedAt:currentCaseId?AS115_.at:null};
+  const sentFp=JSON.stringify(state.blocks),gen=AS115_.gen,sentCase=currentCaseId;
+  AS115_.busy=true;as115Status_('自動保存中…','#6e6e73');
+  google.script.run.withSuccessHandler(function(r){
+    AS115_.busy=false;
+    let res={};try{res=JSON.parse(r);}catch(e){}
+    if(gen!==AS115_.gen)return;   // 保存中に別の案件を開いた
+    if(res.conflict){
+      AS115_.stop=true;
+      as115Status_('⚠ 自動保存を止めました：'+(res.updatedBy||'他の人')+' が '+(res.updatedAt||'')+' に保存しています','#d70015');
+      alert('この案件は、開いた後に '+(res.updatedBy||'他の人')+' が保存しています（'+(res.updatedAt||'')+'）。\n上書きしないよう自動保存を止めました。\n\n・相手の内容を残す → 案件を開き直してから入力し直してください\n・自分の内容で上書きする → 「💾 保存」を押してください');
+      return;
+    }
+    if(!res.caseId){as115Status_('自動保存エラー（もう一度試します）','#d70015');setTimeout(as115Schedule_,15000);return;}
+    if(!sentCase)currentCaseId=res.caseId;
+    AS115_.base=sentFp;AS115_.at=res.savedAt||AS115_.at;
+    as115Status_('自動保存しました（'+(res.savedAt||'')+'）','#1d7a3a');
+    if(AS115_.again){AS115_.again=false;as115Schedule_();}
+  }).withFailureHandler(function(err){
+    AS115_.busy=false;
+    if(gen!==AS115_.gen)return;
+    as115Status_('自動保存エラー: '+err+'（もう一度試します）','#d70015');
+    setTimeout(as115Schedule_,15000);
+  }).saveCase(JSON.stringify(payload));
+}
+['input','change','click'].forEach(ev=>document.addEventListener(ev,function(e){
+  const t=e.target; if(t&&t.closest&&t.closest('#loadCaseModal,#saveCaseBtn'))return;
+  as115Schedule_();
+},true));
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')as115FlushNow_();});
+window.addEventListener('beforeunload',function(e){if(!AS115_.stop&&as115Dirty_()){as115FlushNow_();e.preventDefault();e.returnValue='';}});
 function saveCurrentCase(){
   const missing=metaMissingFields_();
   if(missing.length){alert('①ヒアリングシートのMETA・①基本内容の必須項目が未入力のため保存できません。\n未入力項目: '+missing.join('、'));return;}
@@ -59,10 +112,12 @@ function saveCurrentCase(){
   const b=activeBlock();
   const payload={caseId:currentCaseId,venueName:b.venueName||'',venueAddress:b.venueAddress||'',company:q('会社名'),client:q('担当者'),blocks:blocksForSave_()};
   const status=document.getElementById('saveCaseStatus');
-  if(status)status.textContent='保存中…';
+  if(status){status.textContent='保存中…';status.style.color='';}
+  const sentFp115=JSON.stringify(state.blocks),gen115=AS115_.gen;clearTimeout(AS115_.timer);AS115_.timer=null;   // #68
   google.script.run.withSuccessHandler(function(r){
     let res={};try{res=JSON.parse(r);}catch(e){}
     if(res.caseId)currentCaseId=res.caseId;
+    if(res.caseId&&gen115===AS115_.gen){AS115_.base=sentFp115;AS115_.at=res.savedAt||AS115_.at;AS115_.stop=false;}   // #68
     if(status)status.textContent='保存しました（'+(res.savedAt||'')+'）';
   }).withFailureHandler(function(err){
     if(status)status.textContent='保存エラー: '+err;
@@ -105,6 +160,7 @@ function deleteCaseById(caseId){
 }
 function loadCaseById(caseId){
   closeLoadCaseModal();
+  as115FlushNow_();AS115_.gen++;   // #68: 開く前に、いまの案件の未保存分を保存
   const status=document.getElementById('saveCaseStatus');
   if(status)status.textContent='読み込み中…';
   const apw=APW.caseOpen('案件を開いています',['案件データを取得','画面に反映']).step(0);   // #228 段階表示
@@ -117,7 +173,8 @@ function loadCaseById(caseId){
     let maxId=0; blocks.forEach(b=>{if(b.id>maxId)maxId=b.id;});
     state={blocks:blocks,active:blocks[0].id,seq:maxId};
     renderAll();
-    if(status)status.textContent='読み込みました（'+(res.updatedAt||'')+'）';
+    as115Reset_(res.updatedAt);   // #68
+    if(status){status.textContent='読み込みました（'+(res.updatedAt||'')+'）・以後は自動保存';status.style.color='';}
   }).withFailureHandler(function(err){try{apw.fail('読み込めませんでした',function(){loadCaseById(caseId);});}catch(x){}
     if(status)status.textContent='読み込みエラー: '+err;
   }).loadCase(caseId);
@@ -163,7 +220,7 @@ function outputCaseUrl(){
   if(status)status.textContent='保存してURLを発行中…';
   google.script.run.withSuccessHandler(function(r){
     let res={};try{res=JSON.parse(r);}catch(e){}
-    if(res.caseId)currentCaseId=res.caseId;
+    if(res.caseId){currentCaseId=res.caseId;AS115_.at=res.savedAt||AS115_.at;}   // #68
     emit();
   }).withFailureHandler(function(err){
     if(status)status.textContent='保存エラー: '+err;
@@ -2023,7 +2080,7 @@ function issueConfirmShareLink47_(){
   show('保存してから発行中…');
   google.script.run.withSuccessHandler(function(r){
     let res={};try{res=JSON.parse(r);}catch(e){}
-    if(res.caseId)currentCaseId=res.caseId;
+    if(res.caseId){currentCaseId=res.caseId;AS115_.at=res.savedAt||AS115_.at;}   // #68
     if(!currentCaseId){show('保存できませんでした','#c62828');return;}
     doIssue();
   }).withFailureHandler(function(err){show('保存エラー: '+err,'#c62828');}).saveCase(JSON.stringify(payload));
@@ -2100,7 +2157,7 @@ function loadAllMasters_(cb){
 }
 loadAllMasters_(function(){
   if(window.INITIAL_CASE_ID){loadCaseById(window.INITIAL_CASE_ID);}
-  else{renderAll();}
+  else{renderAll();as115Reset_(null);}   // #68
 });
 
 // #221 飲食有無「外注」：外注先（VTC）との案件管理スプレッドシートへ反映する。押したときだけ書く（自動では書かない）
