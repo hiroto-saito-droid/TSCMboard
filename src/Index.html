@@ -1241,12 +1241,12 @@ body.skp-open #skp-shade{opacity:1;pointer-events:auto}
     btn.setAttribute('aria-label', n ? 'お知らせ（新着' + n + '件）' : 'お知らせ'); btn.title = n ? 'お知らせ：新着' + n + '件' : 'お知らせ';
   }
   function load(cb){ call('list', '', 0, function(r){ list = r.items || []; setBadge(); if (cb) cb(); }, function(){ if (cb) cb('お知らせを読み込めませんでした。時間をおいてお試しください。'); }); }
-  function render(){
-    var s = seen();
-    if (!list || !list.length) { body.innerHTML = '<p class="empty">新しいお知らせはありません。</p>'; return; }
-    var h = '<p class="lead">' + esc(LEAD) + '</p>';
-    list.forEach(function(x, i){
-      h += '<article aria-labelledby="nt270h' + i + '"><p class="meta"><span>' + day(x.date) + '</span>' + (s.indexOf(x.id) < 0 ? '<span class="new">新着</span>' : '') + '</p>'
+  function render(items, arch){
+    var s = seen(); items = items || list;
+    if (!items || !items.length) { body.innerHTML = '<p class="empty">' + (arch ? 'お知らせが見つかりませんでした。' : '新しいお知らせはありません。3日より前のお知らせは、スプレッドシート「アプリ不具合＆要望」のメモ欄から見られます。') + '</p>'; return; }
+    var h = '<p class="lead">' + esc(arch ? 'スプレッドシート「アプリ不具合＆要望」のメモ欄のリンクから開いたお知らせです。修正から3日たったお知らせは、ベルの一覧からは外れます。' : LEAD + '3日たつとベルの一覧から外れ、スプレッドシート「アプリ不具合＆要望」のメモ欄から見られます。') + '</p>';
+    items.forEach(function(x, i){
+      h += '<article aria-labelledby="nt270h' + i + '"><p class="meta"><span>' + day(x.date) + '</span>' + (!arch && s.indexOf(x.id) < 0 ? '<span class="new">新着</span>' : '') + '</p>'
         + '<h3 id="nt270h' + i + '">' + esc(x.title) + '</h3>';
       if (x.changes && x.changes.length) h += '<h4>変更点</h4><ul>' + x.changes.map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
       if (x.steps && x.steps.length) h += '<h4>操作のしかた</h4><ol>' + x.steps.map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>';
@@ -1288,6 +1288,12 @@ body.skp-open #skp-shade{opacity:1;pointer-events:auto}
     var go = function(err){ if (err && !list) { body.innerHTML = '<p class="empty">' + esc(err) + '</p>'; return; } render(); keep(list.map(function(x){ return x.id; }).concat(seen())); setBadge(); };
     if (list) go(); else load(go);
   }
+  // #273 スプレッドシートのメモ欄のリンク（?news=お知らせのID）から1件だけ開く（3日たって一覧から外れたものも）
+  function openOne(id){
+    build(); body.innerHTML = '<p class="empty">読み込んでいます…</p>';
+    try { dg.showModal(); } catch (e) { dg.setAttribute('open', ''); }
+    call('one', id, 0, function(r){ render(r.item ? [r.item] : [], true); }, function(m){ body.innerHTML = '<p class="empty">' + esc(m || 'お知らせが見つかりませんでした。') + '</p>'; });
+  }
   function place(btn){ var u = document.getElementById('caseUrlBtn'); if (!u || !u.parentNode) return false; u.parentNode.insertBefore(btn, u.nextSibling); return true; }
   function mk(k){
     if (document.getElementById('nt270b')) return;
@@ -1296,6 +1302,7 @@ body.skp-open #skp-shade{opacity:1;pointer-events:auto}
     badge = btn.querySelector('.bd');
     if (!place(btn)) { btn = null; if (k < 40) setTimeout(function(){ mk(k + 1); }, 500); return; }
     btn.addEventListener('click', open); load();
+    try { google.script.url.getLocation(function(l){ var id = l && l.parameter && l.parameter.news; if (id) openOne(String(id)); }); } catch (e) {}
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ mk(0); }); else mk(0);
 })();
