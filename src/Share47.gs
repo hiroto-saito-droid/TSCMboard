@@ -96,3 +96,40 @@ function apiGetShareAccessLog47(caseId, limit) {
   }
   return out;
 }
+// #65 期限切れの共有リンク（トークン）を毎晩消す（GPCMボード csvPurgeExpiredShareLinks と同じ）。
+//   閲覧側（共有ビュー）でも期限は判定しているが、切れたトークンを案件データに残さない
+function ts47IsExpired_(b) {
+  var today = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd');
+  var d = (b && b.snap && b.snap.vals && b.snap.vals['利用日']) || '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(d) && today > d) return true;
+  var iss = String(b.shareIssuedAt || '');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iss) && today > ts47AddDays_(iss, TS47_SHARE_MAX_AGE_DAYS)) return true;
+  return false;
+}
+function ts47PurgeExpiredShareLinks() {
+  return cs_withLock_(function () {
+    var sh = cs_getSheet_(), last = sh.getLastRow(); if (last < 2) return 0;
+    var range = sh.getRange(2, 10, last - 1, 1), values = range.getValues(), purged = 0, changed = false;
+    for (var i = 0; i < values.length; i++) {
+      var blocks = ts47Blocks_(values[i][0]), rowChanged = false;
+      for (var j = 0; j < blocks.length; j++) {
+        var b = blocks[j]; if (!b || !b.shareToken || !ts47IsExpired_(b)) continue;
+        TS47_SHARE_FIELDS.forEach(function (k) { delete b[k]; }); rowChanged = true; purged++;
+      }
+      if (rowChanged) { values[i][0] = JSON.stringify(blocks); changed = true; }
+    }
+    if (changed) range.setValues(values);
+    if (purged) console.log('[監査] TSCM期限切れ共有リンクを消した ' + purged + '件');
+    return purged;
+  });
+}
+// 持ち主だけ：毎日3時台のトリガーを置き直して、すぐに1回消す
+function apiTs65SetupPurge() {
+  try {
+    var me = String(Session.getActiveUser().getEmail() || ''), owner = String(Session.getEffectiveUser().getEmail() || '');
+    if (!me || me !== owner) return { ok: false };
+    ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'ts47PurgeExpiredShareLinks') ScriptApp.deleteTrigger(t); });
+    ScriptApp.newTrigger('ts47PurgeExpiredShareLinks').timeBased().everyDays(1).atHour(3).inTimezone('Asia/Tokyo').create();
+    return { ok: true, purged: ts47PurgeExpiredShareLinks() };
+  } catch (e) { return { ok: false, msg: String(e && e.message || e) }; }
+}
