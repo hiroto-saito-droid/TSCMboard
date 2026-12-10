@@ -446,11 +446,15 @@ function renderHearing(){
     <details id="tx217out"${TX217_.out?' open':''}><summary>📄 テキスト出力</summary>
       <div class="tx242">
       <div class="tx242-g" data-g="always"><span class="tx242-h">いつでも</span><button class="toolbtn pc pc-blue" data-pcfix="1" onclick="doExport()">本予約サマリーを生成</button>
+      <button class="toolbtn sec pc pc-blue" data-pcfix="1" onclick="doExportGem()">Gem用を生成</button>
       <button class="toolbtn sec pc pc-blue" data-pcfix="1" onclick="doExportTmpl('yoyakuflow')">予約フロー</button>
       <button class="toolbtn sec pc pc-blue" data-pcfix="1" onclick="outputCaseUrl()">URL発行</button></div>
-      <div class="tx242-g" data-g="hon" id="tx242Hon"><span class="tx242-h">本予約から</span><button class="toolbtn sec pc pc-green" data-pcfix="1" onclick="doExportTmpl('houkoku')">成約報告</button>
-      <button class="toolbtn sec pc pc-green" data-pcfix="1" onclick="doExportTmpl('isshukan')">最終確定</button>
-      <button class="toolbtn sec pc pc-green" data-pcfix="1" onclick="doExportTmpl('zenjitsu')">前日共有</button>
+      <div class="tx242-g" data-g="hon" id="tx242Hon"><span class="tx242-h">本予約から</span><button class="toolbtn sec pc pc-green" data-pcfix="1" onclick="doExportTmpl('kakutei')">確定メール</button>
+      <button class="toolbtn sec pc pc-green" data-pcfix="1" onclick="doExportTmpl('houkoku')">成約報告</button>
+      <button class="toolbtn sec pc pc-green" data-pcfix="1" onclick="doExportTmpl('isshukan')" title="ご利用日1週間前の共有（前日共有リンク付き）">最終確定</button>
+      <button class="toolbtn sec pc pc-green" data-pcfix="1" onclick="doExportTmpl('zenjitsuLink')">前日共有(リンク)</button>
+      <button class="toolbtn sec pc pc-green" data-pcfix="1" onclick="doExportTmpl('zenjitsuText')" title="前日共有リンク付き">前日共有(テキスト)</button>
+      <button class="toolbtn sec pc pc-green" data-pcfix="1" onclick="doExportTmpl('zenjitsuGcal')" title="Googleカレンダーの予定の説明に貼る用（前日共有リンクだけ）">前日共有(Gカレ用)</button>
       <span id="ext222Btns" style="display:none"><button class="toolbtn sec" onclick="ext222Report_('houkoku',this)">外注(成約報告)</button><button class="toolbtn sec" onclick="ext222Report_('isshukan',this)">外注(1週間前確定)</button><button class="toolbtn sec" onclick="ext222Report_('zenjitsu',this)">外注(前日共有)</button></span></div>
       <div class="tx242-g" data-g="copy"><span class="tx242-h"></span><button class="toolbtn sec pc pc-gray" data-pcfix="1" onclick="copyOut()">コピー</button><span id="copyOutStatus" style="font-size:11px;margin-left:6px"></span></div>
       </div>
@@ -1266,7 +1270,115 @@ function tmplYoyakuFlow_(){
 }
 // #40 「本予約から」の群は、ステータスの項目があれば本予約のときだけ出す（TSCM のマスタに項目が無いあいだは常に出す）
 function tx40Vis_(){const h=document.getElementById('tx242Hon');if(!h)return;const e=getEl('ステータス');h.style.display=(!e||String(e.value||'')==='本予約')?'':'none';}
+// #65 前日共有(リンク)：GPCMボード tmplZenjitsuLink_ と同じ文面（TSCM の項目名で）
+function tmplZenjitsuLink_(shareUrl){
+  const dm=/^(\d{4})-(\d{2})-(\d{2})$/.exec(q('利用日')||'');
+  let dateLabel='〇月〇日（〇）';
+  if(dm){const dd=new Date(+dm[1],+dm[2]-1,+dm[3]);dateLabel=Number(dm[2])+'月'+Number(dm[3])+'日（'+jp231WdD_(dd)+'）';}
+  const venueName=activeBlock().venueName||'';
+  const tm=q('利用時間')||'〇〇:〇〇～〇〇:〇〇';
+  return 'お疲れ様です。\n'+dateLabel+'＠'+venueName+'_'+tm+' にご対応いただく案件の事前共有です。\n\n'
+    +'■前日共有リンク：'+(shareUrl||'（発行できませんでした。ボード側で再度お試しください）')+'\n'
+    +'※閲覧にはGoogleアカウントへのログインが必要です。ログイン後、ご自身のメールアドレスを入力すると確認コードが届きますので、コードを入力すると閲覧できるようになります。\n'
+    +'※第三者への転送・転用は禁止です。\n'
+    +'※あどばる社員はそのままログインしてご覧いただけます。\n\n'
+    +'ご対応お願い致します。';
+}
+// #65 前日共有(Gカレ用)：Googleカレンダーの予定の説明に貼る用（GPCMボード tmplZenjitsuGcal137_ と同じ）
+function tmplZenjitsuGcal137_(shareUrl){
+  return '■前日共有リンク：'+(shareUrl||'（発行できませんでした。ボード側で再度お試しください）');
+}
+// #65 確定メール：GPCMボード tmplKakuteiMail_ と同じ文面（予約内容は TSCM の現状確定請求金額 kk56Text_）
+function tmplKakuteiMail_(){
+  const b=activeBlock(),venueName=b.venueName||'';
+  const dateTime=formatDateJp_(q('利用日'))+(q('利用時間')||'〇〇：〇〇～〇〇：〇〇');
+  const mitsumoriUrl=mitsumoriLinkUrl_()||'No.○○○格納URL';
+  const cf=ensureConf_(b);
+  const billingAmount=(cf.preConfirmed!==''&&cf.preConfirmed!=null)?(Number(cf.preConfirmed).toLocaleString()+'円(税込)'):'○○○○○○○○円(税込)';
+  const finalConfirmDate=oneWeekBeforeBizDay_(q('利用日'),true)||'20○○/○○/○○(○)';
+  let kk='';try{kk=(typeof kk56Text_==='function')?kk56Text_():'';}catch(e){}
+  if(!kk)kk='現状確定請求金額: ○○○○円  （税込）\n内訳：\n　　現状確定請求金額：【○○○○円（税込）】※御見積書'+(mitsumoriLinkUrl_()?('（'+mitsumoriLinkUrl_()+'）参照'):' No.（〇〇〇〇格納URL）参照');
+  return '【'+venueName+'】ご予約完了のお知らせ/ ※最終確定内容は'+finalConfirmDate+'までにご連絡ください。\n\n'
+    +'　\n'
+    +(q('会社名')?(q('会社名')+'\n'):'')
+    +withSama(q('担当者'))+'\n'
+    +'\n'
+    +'お世話になります。\n'
+    +' 「 '+venueName+' 」を運営しております、TIMESHARINGカスタマーセンターです。\n'
+    +'\n'
+    +'下記の内容で予約が完了しました。\n'
+    +'ご予約内容をご確認ください。\n'
+    +'\n'
+    +'※キャンセルポリシーに関しては、本メールの 現状確定請求金額 が適応されますので\n'
+    +'　本メール到達時点で適用となります。\n'
+    +'※ご利用方法・キャンセルポリシー等は添付しました利用規約・注意事項をご参照ください。\n'
+    +'\n'
+    +'ご確認のほど宜しくお願いいたします。\n'
+    +'=====================================\n'
+    +'予約内容\n'
+    +'=====================================\n'
+    +'スペース名：'+venueName+'\n'
+    +'日時： '+dateTime+'\n'
+    +kk+'\n'
+    +'\n'
+    +'=====================================\n'
+    +'想定内容\n'
+    +'=====================================\n'
+    +'スペース名：'+venueName+'\n'
+    +'日時：'+dateTime+'\n'
+    +(String(q('用途')||'').trim()?('ご利用用途：'+String(q('用途')).trim()+'\n'):'')
+    +'請求金額：'+billingAmount+'\n'
+    +'内訳：　見積書（'+mitsumoriUrl+'）をご参照ください。\n'
+    +'最終確定日：'+finalConfirmDate+'17:00\n'
+    +'=====================================\n'
+    +'=====================================\n'
+    +'\n'
+    +'今後の最終決定事項は、営業担当：'+(salesWithTel165_(salesRepText_())||'○○')+'よりご連絡しました\n'
+    +'【４】ご利用日1週間前（'+oneWeekBeforeBizDay_(q('利用日'))+'17:00）までにご連絡いただく内容をご確認頂き、期日までに回答をお願いします。\n'
+    +'ご不明な点がございましたらお気軽にご連絡ください。\n'
+    +'\n'
+    +'引き続きよろしくお願いいたします。\n';
+}
+// #65 Gem用：GPCMボード buildGemOutput と同じ形（タブ区切りの 項目/内容/メモ。TSCM の項目で）
+function buildGemOutput(){
+  const pad2=n=>String(n).padStart(2,'0'),now=new Date();
+  const nowStr=now.getFullYear()+'/'+pad2(now.getMonth()+1)+'/'+pad2(now.getDate())+' '+pad2(now.getHours())+':'+pad2(now.getMinutes());
+  const b=activeBlock(),L=[];
+  const d=q('利用日')?jp231Fmt_(q('利用日'),1):'',tm=q('利用時間')?q('利用時間').split('～')[0]:'';
+  L.push('案件名\t'+q('会社名')+(d?(' '+d+(tm?' '+tm:'')):''));
+  L.push('会場\t'+(b.venueName||''));
+  if(b.venueAddress)L.push('会場住所\t'+b.venueAddress);
+  L.push('顧客名\t'+q('担当者'));
+  L.push('最終更新\t'+nowStr);
+  L.push('');
+  L.push('① ヒアリング');
+  HEARING.forEach(sec=>{
+    L.push(sec.cat);
+    L.push('項目\t内容\tメモ');
+    sec.items.forEach(it=>{
+      if(String(it.item).indexOf('メニュー:')===0)return;
+      if(it.item==='見積書URL'){const u=mitsumoriLinkUrl_();L.push('見積書URL\t'+(u||'')+'\t');return;}
+      let v=q(it.item);
+      if(v&&/人数$/.test(it.item))v=withN(v);
+      L.push(it.item+'\t'+String(v==null?'':v).replace(/[\t\n]+/g,' ')+'\t'+String(qmemo(it.item)||'').replace(/[\t\n]+/g,' '));
+    });
+    L.push('');
+  });
+  return L.join('\n');
+}
+function doExportGem(){document.getElementById('outText').value=buildGemOutput();}
 function doExportTmpl(kind){
+  if(kind==='zenjitsu')kind='zenjitsuText';   // #65 旧名
+  // #65 前日共有(リンク)・(Gカレ用)：GPCMボードと同じく、保存してから利用確認書の共有リンクを発行して文面に入れる
+  if(kind==='zenjitsuLink'||kind==='zenjitsuGcal'){
+    const t=document.getElementById('outText');
+    t.value='共有リンクを発行中…';
+    const buildWithLink=url=>{t.value=(kind==='zenjitsuGcal')?tmplZenjitsuGcal137_(url):tmplZenjitsuLink_(url);};
+    if(!currentCaseId){t.value='（案件を保存してから、もう一度「'+(kind==='zenjitsuGcal'?'前日共有(Gカレ用)':'前日共有(リンク)')+'」を押してください）';return;}
+    google.script.run.withSuccessHandler(r=>{buildWithLink(r&&r.ok?r.url:null);}).withFailureHandler(()=>{buildWithLink(null);}).apiIssueConfirmShareLink(currentCaseId,activeBlock().id);
+    return;
+  }
+  if(kind==='kakutei'){document.getElementById('outText').value=tmplKakuteiMail_();return;}   // #65
   // 成約報告・1週間前共有は、連動用ジョブカンから「合計金額だけ」を読み取り、
   // 利用日時の下に金額行を入れる(成約報告=「〇現時点での金額」、1週間前=「〇確定金額」。#33)。
   if(kind==='houkoku'||kind==='isshukan'){
@@ -1286,7 +1398,7 @@ function doExportTmpl(kind){
   }
   const fn=kind==='yoyakuflow'?tmplYoyakuFlow_:tmplZenjitsu_;
   document.getElementById('outText').value=fn();
-  if(kind==='zenjitsu')zenLink48_(document.getElementById('outText'),'前日共有');   // #48
+  if(kind==='zenjitsuText')zenLink48_(document.getElementById('outText'),'前日共有(テキスト)');   // #48
 }
 // LINE等の一部アプリはコピー元がLF(\n)のみだと改行のたびに空行が入って
 // 表示されることがあるため、クリップボードにはCRLF(\r\n)に正規化して渡す
