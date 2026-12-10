@@ -240,6 +240,11 @@ function cs_caseUrlFormula_(caseId) {
  * payload: { caseId, venueName, venueAddress, company, client, blocks }
  * 戻り値(JSON文字列): { caseId, updated, savedAt }
  */
+// #68: 更新日時のセルを比較用の文字列に（古い行は日付型のことがある）
+function cs_normAt68_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, 'Asia/Tokyo', 'yyyy-MM-dd HH:mm:ss');
+  return String(v == null ? '' : v);
+}
 function saveCase(payloadJson) {   // #47 共有リンクの発行・無効化と同時に書かないよう順番に
   return cs_withLock_(function () { return saveCaseLocked47_(payloadJson); });
 }
@@ -260,6 +265,11 @@ function saveCaseLocked47_(payloadJson) {
       for (var i = 0; i < ids.length; i++) {
         if (String(ids[i][0]) === caseId) {
           var row = i + 2;
+          // #68 自動保存：開いた後に他の人が保存していたら上書きしない（自動保存のときだけ。手動の💾保存は従来どおり）
+          if (payload.auto && payload.baseUpdatedAt) {
+            var curAt = cs_normAt68_(sh.getRange(row, 3, 1, 1).getValue());
+            if (curAt && curAt !== String(payload.baseUpdatedAt)) return JSON.stringify({ caseId: caseId, conflict: true, updatedAt: curAt, updatedBy: String(sh.getRange(row, 5, 1, 1).getValue() || '') });
+          }
           dataStr = JSON.stringify(ts47KeepShare_(payload.blocks || [], sh.getRange(row, 10).getValue()));   // #47 発行済みの共有リンクを引き継ぐ
           // C:更新日時（Sheetsの日付自動変換を防ぐためプレーンテキスト固定）
           sh.getRange(row, 3, 1, 1).setNumberFormat('@').setValues([[now]]);
@@ -333,7 +343,7 @@ function loadCase(caseId) {
         var blocks = [];
         try { blocks = JSON.parse(row[9] || '[]'); } catch (err) { blocks = []; }
         return JSON.stringify({
-          caseId: row[0], savedAt: row[1], updatedAt: row[2], createdBy: row[3], updatedBy: row[4],
+          caseId: row[0], savedAt: row[1], updatedAt: cs_normAt68_(row[2]), createdBy: row[3], updatedBy: row[4],   // #68
           venueName: row[5], venueAddress: row[6], company: row[7], client: row[8],
           blocks: blocks
         });
