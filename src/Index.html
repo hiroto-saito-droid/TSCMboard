@@ -1226,7 +1226,7 @@ body.skp-open #skp-shade{opacity:1;pointer-events:auto}
 <script>
 (function(){
   if (window.__nt270) return; window.__nt270 = 1;
-  var KEY = 'nt270_tscm', TITLE = "TSCMボードのお知らせ";
+  var KEY = 'nt270_tscm', TITLE = "TSCMボードのお知らせ", LEAD = "ボードに加わった変更と、操作のしかたです。新しいものが上です。";
   function call(op, id, idx, ok, ng){ google.script.run.withFailureHandler(function(){ ng(''); }).withSuccessHandler(function(r){ if (!r || r.ok !== true) return ng(r && r.msg ? String(r.msg) : ''); ok(r); }).apiNews270(op, id, idx); }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function seen(){ try { var a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
@@ -1244,7 +1244,7 @@ body.skp-open #skp-shade{opacity:1;pointer-events:auto}
   function render(){
     var s = seen();
     if (!list || !list.length) { body.innerHTML = '<p class="empty">新しいお知らせはありません。</p>'; return; }
-    var h = '<p class="lead">ボードに加わった変更と、操作のしかたです。新しいものが上です。</p>';
+    var h = '<p class="lead">' + esc(LEAD) + '</p>';
     list.forEach(function(x, i){
       h += '<article aria-labelledby="nt270h' + i + '"><p class="meta"><span>' + day(x.date) + '</span>' + (s.indexOf(x.id) < 0 ? '<span class="new">新着</span>' : '') + '</p>'
         + '<h3 id="nt270h' + i + '">' + esc(x.title) + '</h3>';
