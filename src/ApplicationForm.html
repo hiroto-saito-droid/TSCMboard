@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ja">
+<!-- #111: 予約システム（ReserveSupportForSales）の申込書.html と同じレイアウト。予約フォームを作っていない案件の予約申込書PDFをボードで作るためのもの。
+     元を直したらここも合わせる。違いは「お支払いに関するご案内（PAY_NOTE）」と「期限」をサーバー側で文字にしている所だけ。 -->
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><?= _pdfFileName_(data) ?></title><!-- Issue #80: 保存するときのファイル名 -->
+  <!-- Issue #97: ボードの利用確認書と同じ組み方（見出しの帯・2列の表・サマリーの枠）にし、A4 1枚に収まる大きさにした -->
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      font-family: 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, 'MS PGothic', sans-serif;
+      background: #f0f0f0; margin: 0; padding: 16px;
+      font-size: 10px; color: #111; line-height: 1.32;
+    }
+    .no-print { text-align: right; margin: 0 auto 10px; max-width: 794px; }
+    .no-print button { background: #1a2b4a; color: #fff; border: none; padding: 8px 20px; font-size: 13px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+    .page { background: #fff; width: 100%; max-width: 794px; margin: 0 auto; padding: 16px 20px; box-shadow: 0 2px 12px rgba(0,0,0,.12); }
+    .doc-head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #1a2b4a; padding-bottom: 4px; margin-bottom: 4px; }
+    .doc-title { font-size: 15px; font-weight: bold; }
+    .doc-title .badge { font-size: 10px; font-weight: normal; color: #555; }
+    .doc-sub { font-size: 10px; color: #555; }
+    .doc-meta { font-size: 9.5px; text-align: right; color: #444; }
+    .sec { background: #1a2b4a; color: #fff; font-size: 10px; font-weight: bold; padding: 2.5px 8px; margin: 6px 0 2px; page-break-after: avoid; }
+    .sec.money { background: #9a6a1e; }
+    .sec.agree { background: #0e7a5f; }
+    table { width: 100%; border-collapse: collapse; font-size: 9.5px; margin-bottom: 2px; }
+    tr { page-break-inside: avoid; }
+    th, td { border: 1px solid #b0b6bf; padding: 2px 6px; vertical-align: top; }
+    th { background: #e8ecf2; font-weight: bold; text-align: left; }
+    th.k { width: 108px; white-space: nowrap; }
+    .big { font-size: 12px; font-weight: bold; }
+    /* Issue #99: ご成約内容は、ケータリング詳細・持込詳細・備品などの枠に分けて見やすくする */
+    .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 6px; }
+    .card { border: 1px solid #b0b6bf; background: #fbfbfd; break-inside: avoid; page-break-inside: avoid; }
+    .card.wide { grid-column: 1 / -1; }
+    .card .ch { background: #e8ecf2; color: #1a2b4a; font-weight: bold; font-size: 9.5px; padding: 1.5px 6px; border-bottom: 1px solid #b0b6bf; }
+    .card .cb { white-space: pre-wrap; padding: 3px 6px; font-size: 9.5px; }
+    .card.wide .cb { column-count: 2; column-gap: 14px; column-rule: 1px dotted #c8ced6; }
+    .note.tl { column-count: 2; column-gap: 14px; column-rule: 1px dotted #c8ced6; }
+    .note { white-space: pre-wrap; border: 1px solid #b0b6bf; background: #fffdf5; padding: 4px 8px; font-size: 9px; }
+    .money-box { border: 1.5px solid #9a6a1e; background: #fffaf2; padding: 4px 8px; white-space: pre-wrap; font-size: 10px; }
+    .paynote { color: #555; font-size: 9px; margin-top: 2px; }
+    .agree-box { border: 1.5px solid #0e7a5f; padding: 4px 8px; font-size: 9.5px; }
+    .deadline { display: inline-block; border: 1.5px solid #c00; color: #c00; font-weight: bold; padding: 0 8px; margin-left: 6px; }
+    .foot { border-top: 1px solid #ccc; margin-top: 6px; padding-top: 3px; font-size: 8px; color: #777; text-align: center; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .no-print { display: none !important; }
+      .page { box-shadow: none; max-width: none; padding: 0; }
+    }
+    @page { size: A4 portrait; margin: 7mm; }
+  </style>
+</head>
+<body>
+
+<?
+function fmtTime(val) {
+  if (!val) return '';
+  if (typeof val === 'string' && val.indexOf(':') > -1) return val;
+  if (val instanceof Date) { return ('0' + val.getHours()).slice(-2) + ':' + ('0' + val.getMinutes()).slice(-2); }
+  if (typeof val === 'number') { var t = Math.round(val * 24 * 60); return ('0' + (Math.floor(t / 60) % 24)).slice(-2) + ':' + ('0' + (t % 60)).slice(-2); }
+  return String(val);
+}
+function range(a, b) { a = fmtTime(a); b = fmtTime(b); return (a && b) ? a + '～' + b : ''; }
+var venueName = data.VENUE_NAME || 'グレイドパーク';
+// #111: PDFではページのスクリプトが動かないので、期限はここで文字にしておく
+var deadlineText = '期限：—';
+(function(){ var m = /(\d{4})\/(\d{1,2})\/(\d{1,2})(\([^)]*\))?\s*(\d{1,2}:\d{2})?/.exec(String(data.FINAL_DEADLINE || '')); if (m) deadlineText = '期限：' + (+m[2]) + '月' + (+m[3]) + '日' + (m[4] || '') + ' ' + (m[5] || '17:00'); })();
+var priceMain = data.PRICE_TEXT || '';
+if (priceMain.indexOf('○○○○') >= 0) priceMain = '';   // Issue #60: ひな形のままなら出さない
+priceMain = priceMain.split('\n').map(function (l) { if (l.indexOf('現状確定請求金額') < 0) return l; var r = l.replace(/^(\s*).*?現状確定請求金額[^※]*/, '$1'); return /\S/.test(r) ? r : null; }).filter(function (l) { return l !== null; }).join('\n');   // #220 「現状確定請求金額」の行は出さない（内訳・見積書の参照は残す）
+var discountNote = data.DISCOUNT || '';
+var client = data.CLIENT_NAME2 || data.CLIENT || '';
+var cat = data.CATERING || '';
+
+// ご成約内容サマリー：見出しごとのまとまり（中身が無い見出しは出さない）
+var blocks = [], opL = [];   // Issue #127: opL＝追加：ケータリングOP
+if (cat === 'あり' || cat === '併用') {
+  var L = [];
+  L.push('お食事プラン：' + ((data.MEAL_PLANS || data.FOOD_PLAN) || '—'));
+  if (data.MEAL_OTHER) L.push('　【その他詳細】' + data.MEAL_OTHER);
+  if (data.MEAL_ATT || data.DRINK_ONLY_ATT) L.push('人数内訳：お食事あり ' + (data.MEAL_ATT || '—') + '名／飲み放題のみ ' + (data.DRINK_ONLY_ATT || '—') + '名');
+  L.push('ドリンクプラン：' + (data.DRINK_PLAN || '—') + '（LO：15分前）');
+  if (range(data.CAT_TIME_S, data.CAT_TIME_E)) L.push('ケータリング提供：' + range(data.CAT_TIME_S, data.CAT_TIME_E));
+  if (range(data.DRK_TIME_S, data.DRK_TIME_E)) L.push('飲み放題提供：' + range(data.DRK_TIME_S, data.DRK_TIME_E));
+  if (data.SPARKLING === 'あり') opL.push('乾杯スパークリング：あり（+550円/名）' + (data.SPARKLING_N ? ' ' + data.SPARKLING_N + '名' : ''));
+  if (data.CHAMPAGNE === 'あり') opL.push('乾杯シャンパン：あり（+1,100円/名）' + (data.CHAMPAGNE_N ? ' ' + data.CHAMPAGNE_N + '名' : ''));
+  if (data.DRINK_EXT === 'あり') opL.push('飲み放題延長：あり' + (data.EXT_MIN ? ' ' + data.EXT_MIN + '分' : ''));
+  L.push('ファーストドリンク：' + (data.FIRST_DRINK || 'なし') + ((data.FIRST_DRINK === 'あり' && data.FD_DETAIL) ? '（' + data.FD_DETAIL + '）' : ''));
+  if (data.DRINK_TREND && data.DRINK_TREND !== 'なし') L.push('ドリンク傾向：' + data.DRINK_TREND);
+  blocks.push({ h: 'ケータリング詳細', t: L.join('\n') });
+  // Issue #127: 乾杯スパークリング・シャンパン・飲み放題延長・ロゴ入りマカロン等は、隣の「追加：ケータリングOP」に出す。追加が無ければお食事メニュー
+  String(data.CAT_OPT || '').split(/\r?\n/).forEach(function(x){ x = String(x).replace(/^[・\s　]+/, '').trim(); if (x) opL.push(x); });
+  if (opL.length) blocks.push({ h: '追加：ケータリングOP', t: opL.map(function(x){ return '・' + x; }).join('\n') });
+  else if (data.MEAL_MENU) blocks.push({ h: 'お食事メニュー', t: data.MEAL_MENU });
+}
+if (cat === '持込' || cat === '併用') {
+  var M = [];
+  M.push('持込業者：' + (data.MO_VENDOR || '—') + '　持込内容：' + (data.MO_CONTENT || '—'));
+  if (data.MO_COUNTER_LINES) M.push(data.MO_COUNTER_LINES);
+  M.push('搬入・搬出：' + (data.MO_DELIVERY || 'なし') + ((data.MO_IN_T || data.MO_OUT_T) ? '（搬入 ' + (data.MO_IN_T || '—') + '／搬出 ' + (data.MO_OUT_T || '—') + '）' : ''));
+  blocks.push({ h: '持込詳細', t: M.join('\n') });
+}
+if (data.OPTIONS && data.OPTIONS !== 'なし') blocks.push({ wide: true, h: '備品・オプション', t: String(data.OPTIONS).split('\n').filter(function(x){ return String(x).trim(); }).map(function(x){ return '・' + String(x).trim(); }).join('\n') });
+if (data.OPT_TIMES) blocks.push({ h: 'オプション利用時間帯・人数', t: data.OPT_TIMES });
+if (data.CARRYING && data.CARRYING !== 'なし') blocks.push({ h: '搬入作業', t: data.CARRYING });
+if (data.SIGNAGE) blocks.push({ h: '1F案内表示（サイネージ）', t: data.SIGNAGE });
+if (data.CASE_STUDY) blocks.push({ h: 'ロゴ入りフード', t: data.CASE_STUDY });
+
+var addFloors = [];
+for (var af = 1; af <= 3; af++) { if (data['ADD' + af + '_VENUE']) addFloors.push(af); }
+?>
+
+<div class="no-print">
+  <button onclick="window.print()">🖨 印刷 / PDFとして保存</button>
+</div>
+
+<div class="page">
+  <div class="doc-head">
+    <div>
+      <div class="doc-title">ご予約申込書 <span class="badge">【お客様控】</span></div>
+      <div class="doc-sub"><?= venueName ?></div>
+    </div>
+    <div class="doc-meta">確定日：<?= data.APPROVED_AT || '　' ?><br>担当：<?= data.APPROVED_BY || '　' ?></div>
+  </div>
+
+  <div class="sec">ご利用内容</div>
+  <table>
+    <tr><th class="k">会社名/団体名・ご担当</th><td><?= data.COMPANY || '（個人）' ?> ／ <?= client ? client + ' 様' : '　' ?></td><th class="k">区分</th><td><?= data.CUSTOMER_TYPE || (data.COMPANY ? '法人' : '個人') ?></td></tr>
+    <tr><th class="k">ご利用会場</th><td><?= venueName ?></td><th class="k">ご利用人数</th><td><?= data.ATTENDEES ? String(data.ATTENDEES).replace('名', '') + '名' : '—' ?></td></tr>
+    <tr><th class="k">ご予約日時</th><td colspan="3" class="big"><?= data.DATE ?></td></tr>
+    <? if (data.USAGE) { ?><tr><th class="k">ご利用用途</th><td colspan="3"><?= data.USAGE ?></td></tr><? } ?><!-- #119: 予約システム #138 と同じ -->
+    <? for (var i = 0; i < addFloors.length; i++) { var n = addFloors[i]; ?>
+    <tr><th class="k">追加フロア <?= n ?></th><td><b><?= data['ADD' + n + '_VENUE'] ?></b>　<?= data['ADD' + n + '_DATE'] ?> <?= data['ADD' + n + '_TIME_S'] ?>〜<?= data['ADD' + n + '_TIME_E'] ?></td><th class="k">ケータリング／人数</th><td><?= data['ADD' + n + '_CATERING'] || '—' ?> ／ <?= data['ADD' + n + '_ATTENDEES'] || '—' ?></td></tr>
+    <? } ?>
+    <tr><th class="k">当日ご担当者</th><td><?= data.DAY_CONTACT || '　' ?></td><th class="k">当日ご連絡先</th><td><?= data.DAY_PHONE || '　' ?></td></tr>
+    <tr><th class="k">メールアドレス</th><td><?= data.EMAIL || '　' ?></td><th class="k">ケータリング区分</th><td><b><?= cat || '未設定' ?></b></td></tr>
+  </table>
+
+  <? if (blocks.length) { ?>
+  <div class="sec">ご成約内容</div>
+  <div class="cards"><? for (var b = 0; b < blocks.length; b++) { ?><div class="card<?= blocks[b].wide ? ' wide' : '' ?>"><div class="ch"><?= blocks[b].h ?></div><div class="cb"><?= blocks[b].t ?></div></div><? } ?></div>
+  <? } ?>
+
+  <? if (data.TIMELINE) { ?>
+  <div class="sec">当日の流れ（タイムテーブル）</div>
+  <div class="note tl"><?= data.TIMELINE ?></div>
+  <? } ?>
+
+  <!-- #266 本予約フォームを使っていないお客様の申込書には現状確定金額の欄ごと出さない（12/05・12/09 指示） -->
+  <!-- #266 割引・備考は入力があれば出す（12/09 指示） -->
+  <? if (discountNote) { ?><div class="note" style="margin-top:8px"><b>割引・備考</b>　<?= discountNote ?></div><? } ?>
+
+  <? if (data.FINAL_PRICE) { var fi = data.FINAL_ITEMS || []; ?>
+  <!-- Issue #127: 最終確定後は、最終確定金額と内訳（ボードの見積書から控えたもの／入力タブで直したもの） -->
+  <div class="sec money">◆最終確定金額</div>
+  <div class="money-box"><b>最終確定金額：<?= data.FINAL_PRICE ?></b></div>
+  <? if (fi.length) { ?>
+  <table style="margin-top:2px">
+    <tr><th>品目</th><th style="width:44px">数量</th><th style="width:40px">単位</th><th style="width:80px">単価</th><th style="width:86px">金額</th></tr>
+    <? for (var q = 0; q < fi.length; q++) { var it = fi[q]; if (it.note) { ?><tr><td colspan="5" style="color:#64748b"><?= it.name ?></td></tr><? } else { ?><tr><td><?= it.name ?></td><td style="text-align:right"><?= it.qty ?></td><td><?= it.unit ?></td><td style="text-align:right"><?= it.unitPrice ?></td><td style="text-align:right"><?= it.amount ?></td></tr><? } } ?>
+  </table>
+  <? } ?>
+  <div class="paynote">※最終確定金額については、内容確認後に担当営業からもご連絡いたします。</div>
+  <? } ?>
+
+  <div class="sec">◆お支払い方法</div>
+  <table>
+    <tr>
+      <th class="k">お支払い方法</th>
+      <td>
+        <b><?= data.PAYMENT || '未設定' ?></b>
+        <? if (data.PAYMENT === '銀行振り込み' || data.PAYMENT === 'カード決済') { ?>
+        <div class="paynote">1週間前の最終確定後、決済用URLをアカウント登録者様宛てに送付いたします。</div>
+        <? } else if (data.PAYMENT === '当日カード決済or現金支払い') { ?>
+        <div class="paynote">領収書は後日PDFにて送付いたします。</div>
+        <? } else if (data.PAYMENT === '請求書払い') { ?>
+        <div class="paynote">ご利用月締めの翌月末払いにて請求書を発行いたします。請求書は翌月３営業日以内にビジネスアカウントのマイページよりダウンロード可能となります。<br>※別で送付が必要な場合は、送付先のメールアドレスをお知らせください。<br>※別で領収書発行をご希望の場合は、精算確認後に発行させていただきます。</div>
+        <? } ?>
+        <? if (data.PAY_NOTE) { ?><div class="paynote" style="white-space:pre-wrap"><?= data.PAY_NOTE ?></div><? } ?>
+      </td>
+      <th class="k">ビジネスアカウントID</th>
+      <td><?= (data.BIZ_ID && data.BIZ_ID !== '不要') ? data.BIZ_ID : '—' ?></td>
+    </tr>
+  </table>
+
+  <div class="sec agree">ご同意・最終確定期限</div>
+  <div class="agree-box">
+    <?= (data.TERMS === '同意済み') ? '☑' : '☐' ?>　<?= venueName ?>の利用規約・キャンセルポリシーを確認の上、同意いたします。<br>
+    ご利用日1週間前までにご連絡いただく内容（ケータリングの最終確定・タイムテーブル・オプション・お支払い方法）
+    <span class="deadline" id="deadline-label" data-fd="<?= data.FINAL_DEADLINE || '' ?>"><?= deadlineText ?></span>
+  </div>
+
+  <div class="foot">本書は電子申込フォームの内容をもとに自動生成されました。　<?= venueName ?>／株式会社あどばる　timesharing@adval.jp</div>
+</div>
+
+<script>
+(function() {
+  var m = String('<?= data.DATE ?>').match(/(\d{4})年(\d{1,2})月(\d{1,2})日/);
+  var el = document.getElementById('deadline-label');
+  var fdm = /(\d{4})\/(\d{1,2})\/(\d{1,2})(\([^)]*\))?\s*(\d{1,2}:\d{2})?/.exec(String(el.getAttribute('data-fd') || ''));
+  if (fdm) { el.textContent = '期限：' + (+fdm[2]) + '月' + (+fdm[3]) + '日' + (fdm[4] || '') + ' ' + (fdm[5] || '17:00'); return; }   // Issue #113: 期日の変更を反映
+  if (!m) { el.textContent = '期限：日付情報なし'; return; }
+  var d = new Date(parseInt(m[1]), parseInt(m[2]) - 1, parseInt(m[3]));
+  d.setDate(d.getDate() - 7);
+  while (d.getDay() === 0 || d.getDay() === 6) { d.setDate(d.getDate() - 1); }
+  var w = ['日','月','火','水','木','金','土'];
+  el.textContent = '期限：' + (d.getMonth() + 1) + '月' + d.getDate() + '日(' + w[d.getDay()] + ') 17:00';
+})();
+</script>
+</body>
+</html>
