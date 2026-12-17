@@ -845,7 +845,7 @@ function zenLink48_(t,btn){
     .withFailureHandler(()=>{put('（発行できませんでした。ボード側で再度お試しください）');})
     .apiIssueConfirmShareLink(currentCaseId,activeBlock().id);
 }
-function doExport(){const t=document.getElementById('outText');t.value=buildOutput();zenLink48_(t,'本予約サマリーを生成');}
+function doExport(){const t=document.getElementById('outText');t.value=wd267Sum_(buildOutput());zenLink48_(t,'本予約サマリーを生成');}
 const WEEKDAY_JP_=['日','月','火','水','木','金','土'];
 // #231 日本の祝日と曜日表示（ボード・予約システム・飲食カレンダー共通。サーバー(GAS)・画面のどちらでも動く素のJS）
 // 正本はこのファイル。各プロジェクトへは中身をそのまま写す（関数名は衝突しないよう jp231 で始める）。
@@ -1417,6 +1417,7 @@ function buildGemOutput(){
       if(it.item==='見積書URL'){const u=mitsumoriLinkUrl_();L.push('見積書URL\t'+(u||'')+'\t');return;}
       let v=q(it.item);
       if(v&&/人数$/.test(it.item))v=withN(v);
+      if(v&&/^\d{4}[\-\/]\d{1,2}[\-\/]\d{1,2}$/.test(String(v).trim()))v=jp231Fmt_(String(v).trim(),1);   // #307 日付の項目は曜日つき
       L.push(it.item+'\t'+String(v==null?'':v).replace(/[\t\n]+/g,' ')+'\t'+String(qmemo(it.item)||'').replace(/[\t\n]+/g,' '));
     });
     L.push('');
