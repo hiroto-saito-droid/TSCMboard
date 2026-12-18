@@ -2931,6 +2931,8 @@ function fl36PayNoteAuto_(){
 }
 function fl36PayNoteText_(){const f=fl36State_();return f.payNote!=null?f.payNote:fl36PayNoteAuto_();}
 // お客様に送る「ご予約内容」：本予約サマリーから社内向けの行（URL・営業担当・備考・備考メモ）を外す
+// #75（GPCM #309） お客様向けの飲食有無は「持込」「なし」以外はすべて「あり」（外注先・自:〜などの社内の区分は出さない）
+function custFood308_(v){const t=String(v==null?'':v).trim();return (t===''||t==='なし')?'なし':(t==='持込'?'持込':'あり');}
 function fl36SummaryText_(){
   const src=buildOutput(true).split('\n'),L=[];
   const pre=q('事前レイアウト'),rk=q('ラクラクパック');
@@ -2947,6 +2949,8 @@ function fl36SummaryText_(){
       return;
     }
     if(/^ご予約日時：/.test(l)){L.push(typeof wd267Sum_==='function'?wd267Sum_(l):l);return;}
+    if(/^飲食有無[：:]/.test(l)){L.push('飲食有無：'+custFood308_(q('飲食有無')));return;}   // #75（GPCM #309）
+    if(/^(クローク|受付|誘導)[：:][ 　]*なし[ 　]*$/.test(l))return;   // #75（GPCM #309）
     L.push(l);
   });
   return L.join('\n').replace(/\n{3,}/g,'\n\n').replace(/\n+$/,'');
