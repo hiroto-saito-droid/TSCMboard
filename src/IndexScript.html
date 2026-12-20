@@ -3248,7 +3248,8 @@ function ly77Ui_(){
     const up=pv.previousElementSibling;(up&&up.classList.contains('uploadbar')?up:pv).insertAdjacentElement('beforebegin',box);
     document.getElementById('ly77Btn').onclick=()=>ly77Fetch_(true);}
   const b=activeBlock(),has=!!(b&&b.layoutImgs&&b.layoutImgs.next),k=String(currentCaseId||'')+'|'+String(b&&b.id);
-  if(b&&b.layoutNext77&&has)ly77Msg_('翌日の案件（'+b.layoutNext77.from+(b.layoutNext77.time?'　'+b.layoutNext77.time:'')+'）の当日レイアウト図を取り込んでいます');
+  if(b&&b.layoutNext77&&has)ly77Msg_('翌日の案件（'+b.layoutNext77.from+(b.layoutNext77.time?'　'+b.layoutNext77.time:'')+'）の当日レイアウト図を取り込んでいます。翌日の案件で図を変えると、開いたときに差し替わります');
+  if(b&&b.layoutNextEnabled&&b.layoutNext77&&b.layoutNext77.src&&has&&!LY77_TRIED_['f|'+k]){LY77_TRIED_['f|'+k]=1;ly77Follow_(b);}
   if(b&&b.layoutNextEnabled&&!has&&!LY77_TRIED_[k]){LY77_TRIED_[k]=1;ly77Fetch_(false);}
 }
 function ly77Fetch_(manual){
@@ -3280,7 +3281,7 @@ function ly77Fetch_(manual){
 function ly77Apply_(b,c){
   if(!b.layoutImgs)b.layoutImgs={};
   b.layoutImgs.next={data:c.img.data,name:c.img.name};
-  b.layoutNext77={from:c.company,time:c.time,at:new Date().toISOString()};
+  b.layoutNext77={from:c.company,time:c.time,at:new Date().toISOString(),src:c.src||''};
   const pv=document.getElementById('next-preview');if(pv)pv.innerHTML='<img src="'+c.img.data+'" onclick="showImgFull_(this.src)">';
   const nm=document.getElementById('next-name');if(nm)nm.textContent=c.img.name||'';
   const pick=document.getElementById('ly77Pick');if(pick)pick.innerHTML='';
@@ -3289,4 +3290,16 @@ function ly77Apply_(b,c){
 }
 renderLayout=(function(o){return function(){const x=o.apply(this,arguments);try{ly77Ui_();}catch(e){}return x;};})(renderLayout);
 setNextLayoutEnabled=(function(o){return function(v){const x=o.apply(this,arguments);try{if(v==='あり')ly77Ui_();}catch(e){}return x;};})(setNextLayoutEnabled);
+
+// 12/20 翌日レイアウト変更の反映：開いたとき、取り込み元の翌日の案件で図が変わっていたら差し替える
+function ly77Follow_(b){
+  let day='';try{day=String(q('利用日')||'');}catch(e){}if(!day)return;
+  google.script.run.withSuccessHandler(r=>{
+    if(activeBlock()!==b||!r||!r.ok)return;
+    const c=(r.list||[]).find(x=>x.src===b.layoutNext77.src);if(!c||!c.img)return;
+    if(b.layoutImgs&&b.layoutImgs.next&&b.layoutImgs.next.data===c.img.data)return;
+    ly77Apply_(b,c);
+    ly77Msg_('翌日の案件（'+c.company+(c.time?'　'+c.time:'')+'）で当日レイアウト図が変わっていたので、翌日レイアウト図を差し替えました');
+  }).withFailureHandler(()=>{}).apiNextDayLayout77(currentCaseId||'',String(b.id),String(b.venueName||''),day);
+}
 </script>

@@ -29,7 +29,7 @@ function apiNextDayLayout77(caseId, blockId, venueName, ymd) {
         if (nl77Ymd_(v['利用日']) !== nd) return;
         var im = (b.layoutImgs || {}).day;
         list.push({ company: String(v['会社名'] || r[7] || '（名前なし）'), time: String(v['利用時間'] || ''), status: String(v['ステータス'] || ''),
-          img: im && im.data ? { data: String(im.data), name: String(im.name || '') } : null });
+          img: im && im.data ? { data: String(im.data), name: String(im.name || '') } : null, src: cid + '|' + String(b.id) });
       });
     });
     return { ok: true, day: nd, list: list.slice(0, 5) };
