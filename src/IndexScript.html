@@ -3236,4 +3236,57 @@ document.addEventListener('click',function(e){const t=e.target&&e.target.closest
 document.addEventListener('change',function(e){const t=e.target;if(t&&t.getAttribute&&t.getAttribute('data-item')==='ステータス')setTimeout(fl36TabVis_,0);},true);
 (function(){const r0=renderAll;renderAll=function(){const x=r0.apply(this,arguments);try{fl36TabVis_();const a=document.querySelector('.tabs button.active');const k=a&&a.getAttribute('data-tab');if(k==='casefiles36')cf36Render_();else if(k==='formlink36')fl36Render_();}catch(e){}return x;};})();
 // fl36:end
+
+// ===== #77（アプリ不具合＆要望 No.53）翌日レイアウト図を、翌日の案件から取り込む（GPCM #313 と同じ考え方） =====
+const LY77_TRIED_={};
+function ly77Msg_(t,err){const e=document.getElementById('ly77St');if(e){e.textContent=t||'';e.style.color=err?'#d70015':'#6e6e73';}}
+function ly77Ui_(){
+  const pv=document.getElementById('next-preview');if(!pv)return;
+  let box=document.getElementById('ly77');
+  if(!box){box=document.createElement('div');box.id='ly77';box.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0';
+    box.innerHTML='<button type="button" class="toolbtn sec" data-sk="1" data-pcfix="1" id="ly77Btn" style="min-height:44px;border-radius:980px;border:1px solid #0066cc;color:#0066cc;background:#fff;padding:0 16px">翌日の案件から取り込む</button><span id="ly77St" role="status" aria-live="polite" style="font-size:12px;color:#6e6e73"></span><div id="ly77Pick" style="flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px"></div>';
+    const up=pv.previousElementSibling;(up&&up.classList.contains('uploadbar')?up:pv).insertAdjacentElement('beforebegin',box);
+    document.getElementById('ly77Btn').onclick=()=>ly77Fetch_(true);}
+  const b=activeBlock(),has=!!(b&&b.layoutImgs&&b.layoutImgs.next),k=String(currentCaseId||'')+'|'+String(b&&b.id);
+  if(b&&b.layoutNext77&&has)ly77Msg_('翌日の案件（'+b.layoutNext77.from+(b.layoutNext77.time?'　'+b.layoutNext77.time:'')+'）の当日レイアウト図を取り込んでいます');
+  if(b&&b.layoutNextEnabled&&!has&&!LY77_TRIED_[k]){LY77_TRIED_[k]=1;ly77Fetch_(false);}
+}
+function ly77Fetch_(manual){
+  const b=activeBlock();if(!b)return;
+  let day='';try{day=String(q('利用日')||'');}catch(e){}
+  if(!day){ly77Msg_('利用日を入れてから取り込んでください',true);return;}
+  const pick=document.getElementById('ly77Pick');if(pick)pick.innerHTML='';
+  const btn=document.getElementById('ly77Btn');if(btn){btn.disabled=true;btn.setAttribute('aria-busy','true');}
+  ly77Msg_('翌日の同じ会場の案件を探しています…');
+  google.script.run.withSuccessHandler(r=>{
+    if(btn){btn.disabled=false;btn.removeAttribute('aria-busy');}
+    if(activeBlock()!==b)return;
+    if(!r||!r.ok){ly77Msg_((r&&r.error)||'読み込めませんでした',true);return;}
+    const md=r.day.replace(/^\d{4}-0?(\d+)-0?(\d+)$/,'$1/$2'),cur=!!(b.layoutImgs&&b.layoutImgs.next);
+    const has=(r.list||[]).filter(c=>c.img);
+    if(!(r.list||[]).length){ly77Msg_('翌日（'+md+'）に同じ会場の案件はありません');return;}
+    if(!has.length){ly77Msg_('翌日（'+md+'）の案件（'+r.list.map(c=>c.company).join('・')+'）に、当日レイアウト図がまだありません');return;}
+    if(has.length===1&&(!manual||!cur||confirm('いまの翌日レイアウト図を、翌日の案件（'+has[0].company+'）の図に置き換えます。よろしいですか？'))){ly77Apply_(b,has[0]);return;}
+    if(has.length===1)return;
+    ly77Msg_('翌日（'+md+'）の案件が'+has.length+'件あります。取り込む案件を選んでください');
+    has.forEach(c=>{const x=document.createElement('button');x.type='button';x.className='toolbtn sec';x.setAttribute('data-sk','1');x.setAttribute('data-pcfix','1');
+      x.style.cssText='min-height:44px;border-radius:980px;border:1px solid #d2d2d7;background:#fff;color:#1d1d1f;padding:0 14px';
+      x.textContent=c.company+(c.time?'　'+c.time:'');
+      x.onclick=()=>{if(b.layoutImgs&&b.layoutImgs.next&&!confirm('いまの翌日レイアウト図を、'+c.company+'の図に置き換えます。よろしいですか？'))return;ly77Apply_(b,c);};
+      pick.appendChild(x);});
+  }).withFailureHandler(e=>{if(btn){btn.disabled=false;btn.removeAttribute('aria-busy');}ly77Msg_('通信エラー：'+(e&&e.message||e),true);})
+    .apiNextDayLayout77(currentCaseId||'',String(b.id),String(b.venueName||''),day);
+}
+function ly77Apply_(b,c){
+  if(!b.layoutImgs)b.layoutImgs={};
+  b.layoutImgs.next={data:c.img.data,name:c.img.name};
+  b.layoutNext77={from:c.company,time:c.time,at:new Date().toISOString()};
+  const pv=document.getElementById('next-preview');if(pv)pv.innerHTML='<img src="'+c.img.data+'" onclick="showImgFull_(this.src)">';
+  const nm=document.getElementById('next-name');if(nm)nm.textContent=c.img.name||'';
+  const pick=document.getElementById('ly77Pick');if(pick)pick.innerHTML='';
+  ly77Msg_('翌日の案件（'+c.company+(c.time?'　'+c.time:'')+'）の当日レイアウト図を取り込みました');
+  try{if(typeof as115Schedule_==='function')as115Schedule_();}catch(e){}
+}
+renderLayout=(function(o){return function(){const x=o.apply(this,arguments);try{ly77Ui_();}catch(e){}return x;};})(renderLayout);
+setNextLayoutEnabled=(function(o){return function(v){const x=o.apply(this,arguments);try{if(v==='あり')ly77Ui_();}catch(e){}return x;};})(setNextLayoutEnabled);
 </script>
