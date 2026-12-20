@@ -1349,12 +1349,12 @@ function tmplZenjitsuGcal137_(shareUrl){
 function tmplKakuteiMail_(){
   const b=activeBlock(),venueName=b.venueName||'';
   const dateTime=formatDateJp_(q('利用日'))+(q('利用時間')||'〇〇：〇〇～〇〇：〇〇');
-  const mitsumoriUrl=mitsumoriLinkUrl_()||'No.○○○格納URL';
+  const mitsumoriUrl=mitsumoriLinkUrl_();   // #76 仮の文字は出さない
   const cf=ensureConf_(b);
   const billingAmount=(cf.preConfirmed!==''&&cf.preConfirmed!=null)?(Number(cf.preConfirmed).toLocaleString()+'円(税込)'):'○○○○○○○○円(税込)';
   const finalConfirmDate=oneWeekBeforeBizDay_(q('利用日'),true)||'20○○/○○/○○(○)';
   let kk='';try{kk=(typeof kk56Text_==='function')?kk56Text_():'';}catch(e){}
-  if(!kk)kk='現状確定請求金額: ○○○○円  （税込）\n内訳：\n　　現状確定請求金額：【○○○○円（税込）】※御見積書'+(mitsumoriLinkUrl_()?('（'+mitsumoriLinkUrl_()+'）参照'):' No.（〇〇〇〇格納URL）参照');
+  if(!kk)kk='現状確定請求金額: ○○○○円  （税込）\n内訳：\n　　現状確定請求金額：【○○○○円（税込）】'+(mitsumoriLinkUrl_()?('※御見積書（'+mitsumoriLinkUrl_()+'）参照'):'');
   return '【'+venueName+'】ご予約完了のお知らせ/ ※最終確定内容は'+finalConfirmDate+'までにご連絡ください。\n\n'
     +'　\n'
     +(q('会社名')?(q('会社名')+'\n'):'')
@@ -1385,7 +1385,7 @@ function tmplKakuteiMail_(){
     +'日時：'+dateTime+'\n'
     +(String(q('用途')||'').trim()?('ご利用用途：'+String(q('用途')).trim()+'\n'):'')
     +'請求金額：'+billingAmount+'\n'
-    +'内訳：　見積書（'+mitsumoriUrl+'）をご参照ください。\n'
+    +(mitsumoriUrl?('内訳：　見積書（'+mitsumoriUrl+'）をご参照ください。\n'):'')   // #76
     +'最終確定日：'+finalConfirmDate+'17:00\n'
     +'=====================================\n'
     +'=====================================\n'
@@ -2722,7 +2722,7 @@ function kk56Text_(){
   if(e.k.on.mg&&e.mg!=null)L.push('　　①飲食プランの最低保証金額： '+e.mg.toLocaleString()+'円  （税込）');
   if(e.k.on.sf&&e.sf!=null)L.push('　　②会場費：'+e.rate.toLocaleString()+'円×'+kk56H_(e.hrs)+'時間'+(e.fr>0?'―'+kk56H_(e.fr)+'時間無料':'')+'＝'+e.sf.toLocaleString()+'円（税込）');
   if(e.k.on.op&&e.op!=null){L.push('　　③オプション料金：'+e.op.toLocaleString()+'円（税込）');String(e.k.opNote||'').split('\n').map(x=>x.trim()).filter(Boolean).forEach(x=>L.push('　　　・'+x.replace(/^[・\-]\s*/,'')));}
-  L.push('　　現状確定請求金額：【'+e.total.toLocaleString()+'円（税込）】※御見積書'+(url?('（'+url+'）参照'):' No.（〇〇〇〇格納URL）参照'));
+  L.push('　　現状確定請求金額：【'+e.total.toLocaleString()+'円（税込）】'+(url?('※御見積書（'+url+'）参照'):''));   // #76
   return L.join('\n');
 }
 function kk56Html_(){   // #69 GPCMボード①の「現状確定請求金額」BOX（kakuFormHtml_）と同じ見た目・並び
