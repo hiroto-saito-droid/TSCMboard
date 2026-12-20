@@ -1130,7 +1130,7 @@ function tmplZenjitsu_(){
   if(showCatering){
     cateringBlock='\n【ケータリング詳細】\n'
       +'お食事プラン：'+q('食事プラン')+'\n'
-      +'ドリンクプラン：'+q('ドリンクタイプ')+drinkExtNoteSuffix_()+'\n'
+      +(/旧プラン/.test(q('ドリンクタイプ'))?'':'ドリンクプラン：'+q('ドリンクタイプ')+drinkExtNoteSuffix_()+'\n')   // #78 旧プランはお客様に出さない
       +'ケータリング時間：'+serveTimeText_('食事プラン（提供時間帯）')+'\n'
       +'飲み放題時間：'+serveTimeText_('ドリンクタイプ（提供時間帯）')+'\n';
   }
@@ -3236,4 +3236,57 @@ document.addEventListener('click',function(e){const t=e.target&&e.target.closest
 document.addEventListener('change',function(e){const t=e.target;if(t&&t.getAttribute&&t.getAttribute('data-item')==='ステータス')setTimeout(fl36TabVis_,0);},true);
 (function(){const r0=renderAll;renderAll=function(){const x=r0.apply(this,arguments);try{fl36TabVis_();const a=document.querySelector('.tabs button.active');const k=a&&a.getAttribute('data-tab');if(k==='casefiles36')cf36Render_();else if(k==='formlink36')fl36Render_();}catch(e){}return x;};})();
 // fl36:end
+
+// ===== #77（アプリ不具合＆要望 No.53・12/20 追加指示）次回（翌日）レイアウト図を、次に使う案件から入れる（GPCM #313 と同じ考え方） =====
+//   同じ日のあとの時間帯の案件があればそれ、無ければ翌日の案件。事前レイアウト変更「あり」はその案件の図面、「なし」はデフォルト形式（秋葉原・池袋）
+//   利用時間・来場人数などは「画像メモ（次回）」の先頭（【次の利用】の行）に入れる。開くたびに次の案件を見直して、変わっていれば入れ直す
+const LY77_TRIED_={};
+function ly77Msg_(t,err){const e=document.getElementById('ly77St');if(e){e.textContent=t||'';e.style.color=err?'#d70015':'#6e6e73';}}
+function ly77Ui_(){
+  const pv=document.getElementById('next-preview');if(!pv)return;
+  let box=document.getElementById('ly77');
+  if(!box){box=document.createElement('div');box.id='ly77';box.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0';
+    box.innerHTML='<button type="button" class="toolbtn sec" data-sk="1" data-pcfix="1" id="ly77Btn" style="min-height:44px;border-radius:980px;border:1px solid #0066cc;color:#0066cc;background:#fff;padding:0 16px">次の案件から入れ直す</button><span id="ly77St" role="status" aria-live="polite" style="font-size:12px;color:#6e6e73;flex:1 1 220px;min-width:0"></span>';
+    const up=pv.previousElementSibling;(up&&up.classList.contains('uploadbar')?up:pv).insertAdjacentElement('beforebegin',box);
+    document.getElementById('ly77Btn').onclick=()=>ly77Fetch_(true);}
+  const b=activeBlock();if(!b)return;
+  const auto=!!(b.layoutNext77&&b.layoutNext77.auto),has=!!(b.layoutImgs&&b.layoutImgs.next),k=String(currentCaseId||'')+'|'+String(b.id);
+  if(auto)ly77Msg_('次に使う案件から自動で入れています（事前レイアウト変更「あり」はその案件の図面、「なし」はデフォルト形式）。開くたびに見直します');
+  else if(has)ly77Msg_('手で入れた図です。次に使う案件から入れる場合は「次の案件から入れ直す」を押してください');
+  if(b.layoutNextEnabled&&(auto||!has)&&!LY77_TRIED_[k]){LY77_TRIED_[k]=1;ly77Fetch_(false);}
+}
+function ly77Fetch_(manual){
+  const b=activeBlock();if(!b)return;
+  let day='',time='';try{day=String(q('利用日')||'');time=String(q('利用時間')||'');}catch(e){}
+  if(!day){if(manual)ly77Msg_('利用日を入れてから押してください',true);return;}
+  const btn=document.getElementById('ly77Btn');if(btn){btn.disabled=true;btn.setAttribute('aria-busy','true');}
+  if(manual)ly77Msg_('同じ会場の次の案件を探しています…');
+  google.script.run.withSuccessHandler(r=>{
+    if(btn){btn.disabled=false;btn.removeAttribute('aria-busy');}
+    if(activeBlock()!==b)return;
+    if(!r||!r.ok){if(manual)ly77Msg_((r&&r.error)||'読み込めませんでした',true);return;}
+    const md=String(r.day||'').replace(/^\d{4}-0?(\d+)-0?(\d+)$/,'$1/$2');
+    if(!(r.list||[]).length){if(manual||!(b.layoutImgs&&b.layoutImgs.next))ly77Msg_('同じ日のあとと翌日（'+md+'）に、同じ会場の案件はありません');return;}
+    const manualImg=!!(b.layoutImgs&&b.layoutImgs.next)&&!(b.layoutNext77&&b.layoutNext77.auto);
+    if(manualImg&&(!manual||!confirm('いまの翌日レイアウト図を、次に使う案件（'+r.list.map(c=>c.company).join('・')+'）の内容に入れ替えます。よろしいですか？')))return;
+    const changed=ly77Apply_(b,r);
+    renderLayout();
+    ly77Msg_((r.sameDay?'同じ日のあとの案件':'翌日（'+md+'）の案件'+(r.list.length>1?r.list.length+'件':''))+'（'+r.list.map(c=>c.company).join('・')+'）から'+(changed?'入れました':'確認しました（変更なし）'));
+    if(changed){try{if(typeof as115Schedule_==='function')as115Schedule_();}catch(e){}}
+  }).withFailureHandler(e=>{if(btn){btn.disabled=false;btn.removeAttribute('aria-busy');}if(manual)ly77Msg_('通信エラー：'+(e&&e.message||e),true);})
+    .apiNextDayLayout77(currentCaseId||'',String(b.id),String(b.venueName||''),day,time);
+}
+function ly77Apply_(b,r){
+  const L=r.list||[],first=L.find(c=>c.img);
+  const before=JSON.stringify([b.layoutImgs&&b.layoutImgs.next&&b.layoutImgs.next.data&&b.layoutImgs.next.data.length,(b.layoutMemo||{}).next||'']);
+  if(first){if(!b.layoutImgs)b.layoutImgs={};b.layoutImgs.next={data:first.img.data,name:first.img.name};}
+  if(!b.layoutMemo)b.layoutMemo={};
+  const keep=String(b.layoutMemo.next||'').split('\n').filter(l=>l.indexOf('【次の利用】')!==0).join('\n').replace(/^\n+/,'');
+  b.layoutMemo.next=(r.info||'')+(r.info&&keep?'\n':'')+keep;
+  b.layoutNext77={auto:true,srcs:L.map(c=>c.src),at:new Date().toISOString()};
+  return JSON.stringify([b.layoutImgs&&b.layoutImgs.next&&b.layoutImgs.next.data&&b.layoutImgs.next.data.length,b.layoutMemo.next])!==before;
+}
+renderLayout=(function(o){return function(){const x=o.apply(this,arguments);try{ly77Ui_();}catch(e){}return x;};})(renderLayout);
+setNextLayoutEnabled=(function(o){return function(v){const x=o.apply(this,arguments);try{if(v==='あり'){const b=activeBlock();LY77_TRIED_[String(currentCaseId||'')+'|'+String(b&&b.id)]=0;ly77Ui_();}}catch(e){}return x;};})(setNextLayoutEnabled);
+
 </script>
