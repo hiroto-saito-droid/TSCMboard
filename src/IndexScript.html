@@ -1130,7 +1130,7 @@ function tmplZenjitsu_(){
   if(showCatering){
     cateringBlock='\n【ケータリング詳細】\n'
       +'お食事プラン：'+q('食事プラン')+'\n'
-      +'ドリンクプラン：'+q('ドリンクタイプ')+drinkExtNoteSuffix_()+'\n'
+      +(/旧プラン/.test(q('ドリンクタイプ'))?'':'ドリンクプラン：'+q('ドリンクタイプ')+drinkExtNoteSuffix_()+'\n')   // #78 旧プランはお客様に出さない
       +'ケータリング時間：'+serveTimeText_('食事プラン（提供時間帯）')+'\n'
       +'飲み放題時間：'+serveTimeText_('ドリンクタイプ（提供時間帯）')+'\n';
   }
