@@ -318,6 +318,7 @@ function readCtl(el){
   return v;
 }
 function writeCtl(el,v){
+  if(el.tagName==='SELECT'&&v===PK79_&&el.getAttribute('data-item')==='飲食有無')pk79Add_(el);   // #79 保存済みのパックプランは消さない
   if(el.classList&&el.classList.contains('timerange')){const t=el.querySelectorAll('input[type=time]');if(v&&v.indexOf('～')>-1){const p=v.split('～');t[0].value=p[0];t[1].value=p[1];}else{t[0].value='';t[1].value='';}return;}
   if(el.classList&&el.classList.contains('urllist')){const btn=el.querySelector('.ul-add');el.innerHTML=urlListRowsHtml_(v,el.getAttribute('data-item'))+(btn?btn.outerHTML:'<button type="button" class="toolbtn sec ul-add" onclick="urlListAddRow_(this)">＋ URLを追加</button>');return;}
   if(el.tagName==='SELECT'){
@@ -404,7 +405,7 @@ function renderVenueBar(){
   va.oninput=()=>{activeBlock().venueAddress=va.value;};
 }
 // ①ヒアリングシート「META」区分内に会場名を表示する行があれば、最新の会場名に同期する。
-function syncMetaVenueLine_(){
+function syncMetaVenueLine_(){try{pk79Sync_();}catch(e79){}
   const el=document.getElementById('metaVenueLine');
   if(el)el.textContent=activeBlock().venueName||'(会場未入力)';
 }
@@ -573,6 +574,7 @@ function renderHearing(){
     if(ot)sel.addEventListener('change',()=>{ot.style.display=(sel.value==='その他')?'inline-block':'none';});
   });
   const c=getEl('ケータリング区分'); if(c)c.addEventListener('change',applyCatering);
+  try{pk79Sync_();}catch(e79){}   // #79
   const foodEl=getEl('飲食有無'); if(foodEl){foodEl.addEventListener('change',applyCatering);foodEl.addEventListener('change',()=>{try{vtc221Vis_();}catch(e){}});}
   const stEl=getEl('ステータス'); if(stEl){stEl.addEventListener('change',updateStatusPill);stEl.addEventListener('change',tx40Vis_);}
   try{tx40Vis_();}catch(e){}
@@ -651,6 +653,12 @@ function ensureFoodItem_(){
 }
 // #41 GPCMボードと共通の選択肢（パックプランはTSCMに無いので除く）。旧「自社」は「自:未定」に読み替える。
 const FOOD41_=['なし','持込','併用','オードブル','自:未定','社内利用','キッチンOP','外注(VTC)','外注(結)'];
+// #79 秋葉原・池袋（グレイドパーク）だけ、飲食有無に「自:未定(パックプラン)」を「自:未定」の次に出す。備品の自動追加はしない（12/22 指示）。
+//   会場名を変えたら出し入れする。保存済みの値は、ほかの会場でも消さない（writeCtl で選択肢を足して残す）。
+const PK79_='自:未定(パックプラン)';
+function pk79On_(){try{return !!rl53Venue_();}catch(e){return false;}}
+function pk79Add_(el){if(!el||[].some.call(el.options,o=>o.value===PK79_))return;const o=document.createElement('option');o.value=PK79_;o.textContent=PK79_;const ref=[].find.call(el.options,x=>x.value==='自:未定');if(ref&&ref.nextSibling)el.insertBefore(o,ref.nextSibling);else el.appendChild(o);}
+function pk79Sync_(){const el=getEl('飲食有無');if(!el||el.tagName!=='SELECT')return;if(pk79On_()){pk79Add_(el);return;}if(el.value===PK79_)return;[].slice.call(el.options).forEach(o=>{if(o.value===PK79_)o.remove();});}
 const STATUS41_=['問合せ','自己仮','仮予約','本予約','失注','見積確定'];
 function ensureStatusItem41_(){
   if(HEARING.some(s=>s.items.some(i=>i.item==='ステータス')))return;
