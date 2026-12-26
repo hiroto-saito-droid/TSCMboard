@@ -337,18 +337,23 @@ function writeCtl(el,v){
   }
   el.value=v;
 }
+// #328 全角の数字（０〜９）は半角にする。文字・数字の入力欄とメモ欄だけ（選択肢・書式つきの編集欄は変えない）
+function zen328_(v){return String(v==null?'':v).replace(/[０-９]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-0xFEE0);});}
+function zen328Ok_(el){if(!el||el.isContentEditable)return false;const tg=el.tagName;if(tg==='TEXTAREA')return true;if(tg!=='INPUT')return false;return /^(text|search|tel|number|email|url)$/.test(String(el.type||'text').toLowerCase());}
+function zen328Val_(el,v){return (typeof v==='string'&&zen328Ok_(el))?zen328_(v):v;}
+document.addEventListener('change',function(e){const t=e.target;try{if(!zen328Ok_(t)||!/[０-９]/.test(t.value))return;t.value=zen328_(t.value);t.dispatchEvent(new Event('input',{bubbles:true}));}catch(x){}},true);
 function snapshot(){
   const b=activeBlock();
   if(!document.querySelector('#hearing [data-item]'))return;
   const vals={},memos={},sectionMemos={};
   document.querySelectorAll('#hearing [data-item]').forEach(el=>{
     const it=el.getAttribute('data-item');
-    vals[it]=readCtl(el);
+    vals[it]=zen328Val_(el,readCtl(el));
     const fl=el.closest('.field');
     const mm=fl?fl.querySelector('.memo'):null;
-    memos[it]=mm?mm.value:'';
+    memos[it]=mm?zen328_(mm.value):'';
   });
-  document.querySelectorAll('#hearing [data-sectionmemo]').forEach(el=>{sectionMemos[el.getAttribute('data-sectionmemo')]=el.value;});
+  document.querySelectorAll('#hearing [data-sectionmemo]').forEach(el=>{sectionMemos[el.getAttribute('data-sectionmemo')]=zen328_(el.value);});
   b.snap={vals,memos,sectionMemos};
 }
 function blankSnap(){const vals={},memos={};HEARING.forEach(s=>s.items.forEach(it=>{vals[it.item]='';memos[it.item]='';}));return {vals,memos,sectionMemos:{}};}
